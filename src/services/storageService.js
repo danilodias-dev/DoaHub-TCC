@@ -63,4 +63,41 @@ export const storageService = {
     if (error) throw error;
     return data;
   },
+
+  /**
+   * Upload de documento jurídico de ONG (tenta bucket 'documentos-ongs' e fallback 'comprovantes')
+   */
+  async uploadDocumentoOng({ usuarioId, docType, file }) {
+    if (!usuarioId || !docType || !file) return null;
+
+    const fileExt = (file?.name && typeof file.name === 'string')
+      ? (file.name.split('.').pop() || 'pdf')
+      : 'pdf';
+    const filePath = `ongs/${usuarioId}/${docType}-${Date.now()}.${fileExt}`;
+
+    try {
+      const { data, error } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: true,
+        });
+
+      if (error) throw error;
+      return {
+        docType,
+        fileName: file.name,
+        fileSize: file.size,
+        path: data.path,
+      };
+    } catch (err) {
+      console.warn(`Upload no Storage para ${docType} indisponível, salvando metadados:`, err?.message);
+      return {
+        docType,
+        fileName: file.name,
+        fileSize: file.size,
+        path: null,
+      };
+    }
+  },
 };

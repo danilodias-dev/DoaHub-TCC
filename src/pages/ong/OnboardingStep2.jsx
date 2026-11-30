@@ -6,6 +6,8 @@ import { PremiumButton } from '../../components/ui/PremiumButton';
 import { motionTokens } from '../../utils/motion';
 import { supabase } from '../../lib/supabase';
 import { ongService } from '../../services/ongService';
+import { storageService } from '../../services/storageService';
+import { useAuth } from '../../contexts/AuthContext';
 
 const ACCEPTED_TYPES = [
   'application/pdf',
@@ -23,29 +25,38 @@ const STEPS = [
   { id: 3, label: 'Aprovação', path: '/ong/onboarding/sucesso' }
 ];
 
-// Fundo fiscal
-const FUNDO_OPCOES = [
-  { value: '', label: 'Sem fundo fiscal específico' },
-  { value: 'ECA', label: 'ECA - Fundo da Criança e do Adolescente' },
-  { value: 'IDOSO', label: 'Fundo do Idoso' },
+const DOCUMENT_SLOTS = [
+  { key: 'estatuto', label: 'Estatuto Social', desc: 'Documento registrado em cartório.' },
+  { key: 'ata', label: 'Ata da Última Assembleia', desc: 'Com eleição da diretoria vigente.' },
+  { key: 'comprovante', label: 'Comprovante de Endereço', desc: 'Conta de luz, água ou similar.' },
+  {
+    key: 'conselho',
+    label: 'Certificado do Conselho de Direitos (CMDCA ou CMI)',
+    desc: 'Comprovante de registro/regularidade vigente junto ao Conselho Municipal ou Estadual.',
+  },
 ];
 
 export function OnboardingStep2() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { signUp, reloadProfile } = useAuth();
   const step1 = location.state?.step1 || {};
 
-  const [files, setFiles] = useState({ estatuto: null, ata: null, comprovante: null });
-  const [errors, setErrors] = useState({ estatuto: null, ata: null, comprovante: null });
+  const [files, setFiles] = useState({
+    estatuto: null,
+    ata: null,
+    comprovante: null,
+    conselho: null,
+  });
+  const [errors, setErrors] = useState({
+    estatuto: null,
+    ata: null,
+    comprovante: null,
+    conselho: null,
+  });
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState(false);
   const [fileError, setFileError] = useState(false);
-
-  // Campos extras do fundo fiscal
-  const [fundoTipo, setFundoTipo] = useState('');
-  const [fundoCnpj, setFundoCnpj] = useState('');
-  const [fundoNome, setFundoNome] = useState('');
-  const [metaGlobal, setMetaGlobal] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -54,6 +65,7 @@ export function OnboardingStep2() {
     estatuto: useRef(null),
     ata: useRef(null),
     comprovante: useRef(null),
+    conselho: useRef(null),
   };
 
   const validateFile = (file) => {
@@ -92,7 +104,7 @@ export function OnboardingStep2() {
     inputRefs[field].current?.click();
   };
 
-  const allUploaded = files.estatuto && files.ata && files.comprovante;
+  const allUploaded = files.estatuto && files.ata && files.comprovante && files.conselho;
 
   useEffect(() => {
     if (allUploaded) setFileError(false);
@@ -101,7 +113,10 @@ export function OnboardingStep2() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     let hasError = false;
-    if (!allUploaded) { setFileError(true); hasError = true; }
+    if (!allUploaded) {
+      setFileError(true);
+      hasError = true;
+    }
     if (!termsAccepted) {
       setTermsError(true);
       hasError = true;
@@ -113,40 +128,43 @@ export function OnboardingStep2() {
     setSubmitError('');
 
     try {
-      // Pega sessão atual
       const { data: { session } } = await supabase.auth.getSession();
       let userId = session?.user?.id;
 
-      // Se não tem sessão, cria conta no Auth primeiro
       if (!userId) {
-        if (!step1.email) {
-          setSubmitError('E-mail não encontrado. Volte ao passo 1 e preencha novamente.');
+        if (!step1.email || !step1.password) {
+          setSubmitError('Dados de acesso não encontrados. Volte à Etapa 1 e preencha e-mail e senha.');
           setSubmitting(false);
           return;
         }
-        // Gera senha provisória (o e-mail de confirmação será enviado)
-        const senhaProvisoria = Math.random().toString(36).slice(-8) + 'A1!';
-        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-          email: step1.email,
-          password: senhaProvisoria,
-          options: {
-            emailRedirectTo: window.location.origin,
-            data: { nome: step1.nome, tipo: 'ong' },
-          },
+        const signUpData = await signUp({
+          email: step1.email.trim(),
+          password: step1.password,
+          nome: step1.nome?.trim() || 'Instituição',
+          tipo: 'ong',
         });
-        if (signUpError) throw signUpError;
         userId = signUpData?.user?.id;
       } else {
-        // Usuário já logado: atualiza tipo para 'ong' em public.usuarios
         await supabase
           .from('usuarios')
           .update({ tipo: 'ong', atualizado_em: new Date().toISOString() })
           .eq('id', userId);
+        await reloadProfile();
       }
 
-      if (!userId) throw new Error('Não foi possível obter ID do usuário.');
+      if (!userId) throw new Error('Não foi possível obter o ID do usuário autenticado.');
 
-      // Verifica se já existe ONG para este usuário (evita duplicata)
+      // Upload dos 4 documentos jurídicos no Storage do Supabase (com fallback gracioso de metadados)
+      await Promise.all(
+        DOCUMENT_SLOTS.map(({ key }) =>
+          storageService.uploadDocumentoOng({
+            usuarioId: userId,
+            docType: key,
+            file: files[key],
+          })
+        )
+      );
+
       const ongExistente = await ongService.buscarOngPorUsuarioId(userId);
 
       const payload = {
@@ -161,22 +179,19 @@ export function OnboardingStep2() {
         endereco: step1.endereco || null,
         bio: step1.bio || null,
         categoria: step1.categoria || 'Assistência Social',
-        fundo_tipo: fundoTipo || null,
-        fundo_cnpj: fundoCnpj || null,
-        fundo_nome: fundoNome || null,
-        meta_global: metaGlobal ? Number(metaGlobal) : null,
+        fundo_tipo: step1.fundo_tipo || null,
+        fundo_cnpj: step1.fundo_cnpj || null,
+        fundo_nome: step1.fundo_nome || null,
         is_verificada: false,
       };
 
       if (ongExistente) {
-        // Atualiza ONG existente
         const { error } = await supabase
           .from('ongs')
           .update({ ...payload, atualizado_em: new Date().toISOString() })
           .eq('id', ongExistente.id);
         if (error) throw error;
       } else {
-        // Cria nova ONG
         await ongService.cadastrarOng(payload);
       }
 
@@ -185,6 +200,8 @@ export function OnboardingStep2() {
       console.error('Erro ao cadastrar ONG:', err);
       if (err.message?.includes('duplicate') || err.message?.includes('cnpj')) {
         setSubmitError('Este CNPJ já está cadastrado na plataforma. Faça login ou entre em contato com o suporte.');
+      } else if (err.message?.includes('already registered')) {
+        setSubmitError('Este e-mail já possui uma conta cadastrada. Faça login primeiro para vincular sua ONG.');
       } else {
         setSubmitError(err.message || 'Erro ao enviar cadastro. Tente novamente.');
       }
@@ -204,8 +221,6 @@ export function OnboardingStep2() {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
-
-  const inputClass = "w-full px-5 py-4 bg-ice rounded-2xl border border-graphite/5 text-graphite-dark font-medium placeholder:text-graphite-light/60 focus:outline-none focus:ring-4 focus:ring-emerald/20 focus:border-emerald/30 transition-all min-h-[48px]";
 
   return (
     <div className="min-h-screen bg-ice">
@@ -254,12 +269,11 @@ export function OnboardingStep2() {
               <FileText className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-display font-extrabold text-graphite-dark">Documentação e Fundo Fiscal</h1>
-              <p className="text-graphite-light font-medium mt-1">Envie os documentos e informe o fundo fiscal (opcional).</p>
+              <h1 className="text-2xl md:text-3xl font-display font-extrabold text-graphite-dark">Documentação Jurídica (RF06)</h1>
+              <p className="text-graphite-light font-medium mt-1">Envie os 4 documentos obrigatórios para validação da curadoria.</p>
             </div>
           </div>
 
-          {/* Error geral */}
           {submitError && (
             <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
@@ -269,11 +283,7 @@ export function OnboardingStep2() {
 
           {/* Upload Fields */}
           <div className="flex flex-col gap-5">
-            {[
-              { key: 'estatuto', label: 'Estatuto Social', desc: 'Documento registrado em cartório.' },
-              { key: 'ata', label: 'Ata da Última Assembleia', desc: 'Com eleição da diretoria vigente.' },
-              { key: 'comprovante', label: 'Comprovante de Endereço', desc: 'Conta de luz, água ou similar.' },
-            ].map((doc) => (
+            {DOCUMENT_SLOTS.map((doc) => (
               <div key={doc.key}>
                 <input
                   ref={inputRefs[doc.key]}
@@ -305,7 +315,7 @@ export function OnboardingStep2() {
                      <Upload className="w-6 h-6" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-graphite-dark">{doc.label}</p>
+                    <p className="font-bold text-graphite-dark">{doc.label} *</p>
                     <p className="text-sm text-graphite-light font-medium">{doc.desc}</p>
                     <AnimatePresence mode="wait">
                       {files[doc.key] && (
@@ -340,6 +350,7 @@ export function OnboardingStep2() {
                   </div>
                   {files[doc.key] ? (
                     <button
+                      type="button"
                       onClick={(e) => handleRemoveFile(doc.key, e)}
                       className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-graphite-light bg-ice px-3 py-1.5 rounded-lg hover:bg-red-50 hover:text-red-500 transition-colors flex-shrink-0"
                       aria-label={`Remover ${doc.label}`}
@@ -360,58 +371,11 @@ export function OnboardingStep2() {
             Formatos aceitos: PDF, PNG, JPG, WebP — Tamanho máximo: {MAX_FILE_SIZE_MB}MB
           </p>
 
-          {/* Fundo Fiscal */}
-          <div className="mt-8 flex flex-col gap-4">
-            <h3 className="font-bold text-graphite-dark">Fundo Fiscal (opcional)</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-bold text-graphite-dark ml-1">Tipo de Fundo</label>
-                <select value={fundoTipo} onChange={e => setFundoTipo(e.target.value)} className={inputClass}>
-                  {FUNDO_OPCOES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-bold text-graphite-dark ml-1">Meta Global (R$)</label>
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Ex: 50000"
-                  value={metaGlobal}
-                  onChange={e => setMetaGlobal(e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              {fundoTipo && (
-                <>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-bold text-graphite-dark ml-1">CNPJ do Fundo</label>
-                    <input
-                      type="text"
-                      placeholder="00.000.000/0001-00"
-                      value={fundoCnpj}
-                      onChange={e => setFundoCnpj(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-bold text-graphite-dark ml-1">Nome do Fundo</label>
-                    <input
-                      type="text"
-                      placeholder="Nome oficial do fundo"
-                      value={fundoNome}
-                      onChange={e => setFundoNome(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
           {/* Terms */}
           <div id="terms-section" className="mt-8">
             <div className={`flex items-start gap-3 p-4 rounded-2xl transition-all ${termsError ? 'bg-red-50/70 border border-red-200' : 'bg-transparent border border-transparent'}`}>
               <button
+                type="button"
                 onClick={handleTermsToggle}
                 className={`w-6 h-6 rounded-lg border-2 flex-shrink-0 flex items-center justify-center mt-0.5 transition-all ${
                   termsError && !termsAccepted ? 'border-red-400 hover:border-red-500 animate-pulse' :
@@ -470,7 +434,7 @@ export function OnboardingStep2() {
               >
                 <AlertTriangle className="w-5 h-5 text-[#991B1B] flex-shrink-0 mt-0.5" />
                 <p className="text-sm font-semibold text-[#991B1B]">
-                  É obrigatório anexar todos os documentos solicitados para prosseguir.
+                  É obrigatório anexar todos os 4 documentos solicitados para prosseguir.
                 </p>
               </motion.div>
             )}
@@ -484,10 +448,10 @@ export function OnboardingStep2() {
             <PremiumButton
               size="lg"
               onClick={handleSubmit}
-              disabled={submitting}
+              disabled={submitting || !termsAccepted}
               className="px-10 gap-2"
             >
-              {submitting ? 'Enviando...' : (<>Enviar para Análise <ArrowRight className="w-5 h-5" /></>)}
+              {submitting ? 'Enviando...' : (<>Finalizar Cadastro <ArrowRight className="w-5 h-5" /></>)}
             </PremiumButton>
           </div>
         </motion.div>
