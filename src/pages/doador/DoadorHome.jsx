@@ -161,7 +161,13 @@ export function DoadorHome() {
 
           {/* Mobile: Card List (< md) */}
           <div className="flex flex-col divide-y divide-graphite/5 md:hidden">
-            {donations.map(donation => (
+            {donations.length === 0 ? (
+              <div className="py-12 flex flex-col items-center gap-4 text-center">
+                <FileCheck2 className="w-12 h-12 text-graphite/20" />
+                <p className="font-bold text-graphite-dark">Nenhuma destinação ainda</p>
+                <p className="text-sm text-graphite-light max-w-xs">Use o Simulador de IR para calcular sua contribuição e destiná-la a uma ONG verificada.</p>
+              </div>
+            ) : donations.map(donation => (
               <div key={donation.id} className="py-4 flex flex-col gap-3">
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex flex-col gap-0.5 min-w-0">
@@ -210,6 +216,13 @@ export function DoadorHome() {
 
           {/* Desktop: Tabela (>= md) */}
           <div className="hidden md:block overflow-x-auto">
+            {donations.length === 0 ? (
+              <div className="py-16 flex flex-col items-center gap-4 text-center">
+                <FileCheck2 className="w-14 h-14 text-graphite/20" />
+                <p className="font-bold text-graphite-dark text-lg">Histórico vazio</p>
+                <p className="text-sm text-graphite-light max-w-sm">Você ainda não realizou nenhuma destinação fiscal. Acesse o Simulador de IR para começar.</p>
+              </div>
+            ) : (
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
                 <tr className="border-b border-graphite/5">
@@ -263,6 +276,7 @@ export function DoadorHome() {
                 ))}
               </tbody>
             </table>
+            )}
           </div>
         </div>
       </div>

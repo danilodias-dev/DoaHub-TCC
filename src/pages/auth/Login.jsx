@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, Code, Globe, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Logo } from '../../components/ui/Logo';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -111,20 +111,6 @@ export function Login() {
             <p className="text-graphite-light font-medium">Não tem uma conta? <Link to="/cadastro" className="text-emerald hover:underline font-bold">Cadastre-se grátis</Link></p>
           </div>
 
-          {/* Social Login */}
-          <div className="grid grid-cols-2 gap-4">
-            <button className="flex items-center justify-center gap-3 py-3 px-4 bg-white border border-graphite/5 rounded-2xl font-bold text-sm text-graphite hover:bg-ice transition-colors shadow-sm">
-              <Globe className="w-5 h-5 text-red-500" /> Google
-            </button>
-            <button className="flex items-center justify-center gap-3 py-3 px-4 bg-white border border-graphite/5 rounded-2xl font-bold text-sm text-graphite hover:bg-ice transition-colors shadow-sm">
-              <Code className="w-5 h-5" /> GitHub
-            </button>
-          </div>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-graphite/10"></div></div>
-            <div className="relative flex justify-center text-xs uppercase"><span className="bg-white/0 px-4 text-graphite-light font-bold tracking-widest">Ou use seu e-mail</span></div>
-          </div>
 
           <form onSubmit={handleLogin} className="flex flex-col gap-5">
             {errorMsg && (

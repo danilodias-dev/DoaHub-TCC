@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/authService';
+import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
@@ -128,6 +129,22 @@ export function AuthProvider({ children }) {
   }, []);
 
   /**
+   * Atualiza perfil do usuário na tabela public.usuarios
+   */
+  const updateProfile = useCallback(async (updates) => {
+    if (!user?.id) throw new Error('Usuário não autenticado.');
+    const { data, error } = await supabase
+      .from('usuarios')
+      .update({ ...updates, atualizado_em: new Date().toISOString() })
+      .eq('id', user.id)
+      .select()
+      .single();
+    if (error) throw error;
+    setProfile(prev => ({ ...prev, ...data }));
+    return data;
+  }, [user?.id]);
+
+  /**
    * Logout
    */
   const logout = useCallback(async () => {
@@ -159,6 +176,7 @@ export function AuthProvider({ children }) {
         login,
         signUp,
         logout,
+        updateProfile,
         reloadProfile: async () => {
           if (user?.id) {
             const p = await authService.getCurrentProfile(user.id);

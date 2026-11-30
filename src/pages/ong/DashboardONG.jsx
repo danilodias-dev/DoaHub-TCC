@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Megaphone, 
-  FileText, 
-  Settings, 
-  Plus, 
-  Search, 
+import {
+  LayoutDashboard,
+  Megaphone,
+  FileText,
+  Settings,
+  Plus,
+  Search,
   Bell,
   ShieldCheck,
   Clock,
@@ -22,6 +22,8 @@ import { CampaignsTab } from '../../components/admin/tabs/CampaignsTab';
 import { ReportsTab } from '../../components/admin/tabs/ReportsTab';
 import { SettingsTab } from '../../components/admin/tabs/SettingsTab';
 import { useCampaigns, useNotification } from '../../contexts/CampaignContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { ongService } from '../../services/ongService';
 import { useMemo } from 'react';
 import { motionTokens } from '../../utils/motion';
 
@@ -31,9 +33,24 @@ export function DashboardONG() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { addCampaign, orgProfile } = useCampaigns();
   const { notification, dismissNotification, showNotification } = useNotification();
+  const { user } = useAuth();
+
+  // Carrega ONG real do Supabase vinculada ao usuário logado
+  const [ongReal, setOngReal] = useState(null);
+  useEffect(() => {
+    if (user?.id) {
+      ongService.buscarOngPorUsuarioId(user.id)
+        .then(data => setOngReal(data))
+        .catch(() => {});
+    }
+  }, [user?.id]);
+
+  // Decide se a ONG está verificada (priorizando dado real do Supabase)
+  const isVerified = ongReal ? ongReal.is_verificada : orgProfile.isVerified;
+  const ongNome = ongReal?.nome || orgProfile.name || 'Minha ONG';
 
   const handleOpenNewCampaign = () => {
-    if (!orgProfile.isVerified) {
+    if (!isVerified) {
       navigate('/ong/onboarding/2');
       return;
     }
@@ -98,12 +115,10 @@ export function DashboardONG() {
               <div className="w-10 h-10 rounded-full bg-emerald/20 flex items-center justify-center font-bold text-emerald">IE</div>
               <div className="flex flex-col">
                  <div className="flex items-center gap-1">
-                   <span className="text-sm font-bold text-graphite-dark truncate max-w-[120px]">{orgProfile.name}</span>
-                   {orgProfile.isVerified 
+                  <span className="text-sm font-bold text-graphite-dark truncate max-w-[120px]">{ongNome}</span>
+                   {isVerified
                      ? <ShieldCheck className="w-3.5 h-3.5 text-emerald" title="Verificada" />
-                     : orgProfile.verificationStatus === 'pending' 
-                       ? <Clock className="w-3.5 h-3.5 text-amber-500" title="Em Análise" /> 
-                       : null}
+                     : <Clock className="w-3.5 h-3.5 text-amber-500" title="Em Análise" />}
                  </div>
                   <Link to={`/instituicao/${orgProfile.id}`} className="text-xs text-graphite-light font-medium hover:text-emerald hover:underline transition-colors">
                     Ver Perfil Público
@@ -130,19 +145,29 @@ export function DashboardONG() {
                   <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
                </button>
                <PremiumButton 
-                 size="sm" 
-                 className={`hidden md:flex gap-2 ${!orgProfile.isVerified ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20' : ''}`} 
+                 size="sm"
+                 className={`hidden md:flex gap-2 ${!isVerified ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20' : ''}`}
                  onClick={handleOpenNewCampaign}
                >
-                 {!orgProfile.isVerified ? <AlertTriangle className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                 {!orgProfile.isVerified ? 'Concluir Cadastro' : 'Nova Campanha'}
+                 {!isVerified ? <AlertTriangle className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                 {!isVerified ? 'Concluir Cadastro' : 'Nova Campanha'}
                </PremiumButton>
             </div>
          </header>
 
          {/* Scrollable Area — Tab Content */}
          <div className="p-4 lg:p-8 pb-24 lg:pb-8 flex flex-col gap-6 lg:gap-8 max-w-7xl mx-auto w-full">
-            {tabContent}
+         {/* Banner "Em Análise" para ONG não verificada */}
+         {!isVerified && (
+           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3">
+             <Clock className="w-5 h-5 text-amber-500 flex-shrink-0" />
+             <div className="flex-1">
+               <p className="font-bold text-amber-800 text-sm">Status: Em Análise / Aguardando Homologação</p>
+               <p className="text-amber-700 text-xs mt-0.5">Seus dados foram enviados. Nossa equipe validará em até 48h. Você pode criar rascunhos de campanha enquanto aguarda.</p>
+             </div>
+           </div>
+         )}
+         {tabContent}
          </div>
       </main>
 
