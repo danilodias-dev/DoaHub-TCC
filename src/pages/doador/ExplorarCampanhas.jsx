@@ -20,25 +20,32 @@ export function ExplorarCampanhas() {
 
   const categories = [
     { id: 'all', label: 'Todos' },
-    { id: 'fome', label: 'Fome zero' },
-    { id: 'saude', label: 'Saúde' },
     { id: 'educacao', label: 'Educação' },
-    { id: 'ambiente', label: 'Meio Ambiente' },
+    { id: 'saude', label: 'Saúde' },
+    { id: 'esporte', label: 'Esporte e Cultura' },
+    { id: 'idoso', label: 'Pessoa Idosa' },
+    { id: 'assistencia', label: 'Assistência Social' },
+    { id: 'inclusao', label: 'Inclusão Digital' },
   ];
 
   const campanhasFiltradas = (campanhas || []).filter(c => {
-    const matchSearch = searchTerm === '' || 
-      (c.title || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
+    // Vitrine pública exibe apenas campanhas de ONGs verificadas
+    if (c.ongs && c.ongs.is_verificada === false) return false;
+
+    const matchSearch = searchTerm === '' ||
+      (c.title || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (c.location || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (c.ongName || '').toLowerCase().includes(searchTerm.toLowerCase());
 
     if (!matchSearch) return false;
     if (filter === 'all') return true;
     const cat = (c.category || '').toLowerCase();
-    if (filter === 'fome') return cat.includes('aliment') || cat.includes('fome');
-    if (filter === 'saude') return cat.includes('saúde') || cat.includes('saude');
     if (filter === 'educacao') return cat.includes('educa');
-    if (filter === 'ambiente') return cat.includes('ambient');
+    if (filter === 'saude') return cat.includes('saúde') || cat.includes('saude');
+    if (filter === 'esporte') return cat.includes('esporte') || cat.includes('cultura');
+    if (filter === 'idoso') return cat.includes('idos');
+    if (filter === 'assistencia') return cat.includes('assist') || cat.includes('fome') || cat.includes('aliment');
+    if (filter === 'inclusao') return cat.includes('inclus') || cat.includes('digital');
     return true;
   });
 

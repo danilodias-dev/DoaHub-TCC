@@ -109,6 +109,38 @@ export const FISCAL_REGIONS = [
   }
 ];
 
+export const FALLBACK_FUNDOS_PUBLICOS = FISCAL_REGIONS.map(r => ({
+  id: r.id,
+  regiao_label: r.name,
+  cidade: r.city,
+  estado: r.state,
+  esfera: r.ecaFund.esfera || 'Municipal',
+  eca_nome: r.ecaFund.name,
+  eca_cnpj: r.ecaFund.cnpj,
+  eca_banco_info: `${r.ecaFund.bank} · Ag: ${r.ecaFund.agency} · C/C: ${r.ecaFund.account}`,
+  eca_portal_url: 'https://www.gov.br/receitafederal/pt-br',
+  idoso_nome: r.idosoFund.name,
+  idoso_cnpj: r.idosoFund.cnpj,
+  idoso_banco_info: `${r.idosoFund.bank} · Ag: ${r.idosoFund.agency} · C/C: ${r.idosoFund.account}`,
+  idoso_portal_url: 'https://www.gov.br/receitafederal/pt-br',
+  ativo: true,
+}));
+
+/**
+ * Regra determinística dos Códigos de Receita DARF (Receita Federal)
+ * - ECA: '3351' (tanto na DAA quanto no Ano-Calendário)
+ * - IDOSO + DAA (PF): '9090'
+ * - IDOSO + Ano-Calendário (PF ou PJ): '6023'
+ */
+export function getDarfCode(fundoTipo, timingMode = 'daa', isPF = true) {
+  const tipo = String(fundoTipo || '').toUpperCase();
+  if (tipo === 'ECA') {
+    return '3351';
+  }
+  const effectiveTiming = isPF ? timingMode : 'annual';
+  return effectiveTiming === 'daa' ? '9090' : '6023';
+}
+
 export const DARF_CODES = {
   ECA: {
     DAA: {

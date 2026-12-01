@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Calculator,
@@ -22,6 +22,10 @@ import {
   Percent,
 } from 'lucide-react';
 import { DarfInstructionCard } from '../../components/simulador/DarfInstructionCard';
+import { fundoService } from '../../services/fundoService';
+import { campaignService } from '../../services/campaignService';
+import { ongService } from '../../services/ongService';
+import { FALLBACK_FUNDOS_PUBLICOS } from '../../data/fiscalFunds';
 
 // ─── Animation Tokens ────────────────────────────────────────────────────────
 const fadeUp = {
@@ -292,6 +296,8 @@ function DestinationBucket({ icon: Icon, label, fund, value, colorClass }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 export function SimuladorIR() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   // ── States ──────────────────────────────────────────────────────────────────
   const [entity, setEntity]           = useState(null);       // 'pf' | 'pj'
@@ -307,7 +313,54 @@ export function SimuladorIR() {
   // ── RN01 & RF04 States ──────────────────────────────────────────────────────
   const [ecaRatio, setEcaRatio]                 = useState(50); // 0 a 100% para o Fundo da Criança (ECA)
   const [timingMode, setTimingMode]             = useState('daa'); // 'daa' (na declaração) | 'annual' (ano-calendário)
-  const [selectedRegionId, setSelectedRegionId] = useState('sp-capital');
+  const [fundosPublicos, setFundosPublicos]     = useState(FALLBACK_FUNDOS_PUBLICOS);
+  const [selectedRegionId, setSelectedRegionId] = useState(FALLBACK_FUNDOS_PUBLICOS[0]?.id || 'sp-capital');
+
+  // ── Cenário B: ONG / Campanha Vinculada ─────────────────────────────────────
+  const [ongVinculada, setOngVinculada]           = useState(location.state?.ong || null);
+  const [campanhaVinculada, setCampanhaVinculada] = useState(location.state?.campanha || null);
+
+  // Carrega fundos públicos ativos do Supabase (public.fundos_publicos)
+  useEffect(() => {
+    let mounted = true;
+    fundoService.listarFundosAtivos().then((lista) => {
+      if (!mounted || !lista?.length) return;
+      setFundosPublicos(lista);
+      const spDefault = lista.find(f => (f.regiao_label || '').toLowerCase().includes('são paulo - sp (capital)'));
+      setSelectedRegionId((spDefault || lista[0]).id);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  // Carrega ONG/Campanha por query param caso venha por link direto
+  useEffect(() => {
+    const campanhaId = searchParams.get('campanhaId');
+    const ongId = searchParams.get('ongId');
+
+    if (campanhaId && !campanhaVinculada) {
+      campaignService.buscarCampanhaPorId(campanhaId)
+        .then((camp) => {
+          if (camp) {
+            setCampanhaVinculada(camp);
+            if (camp.ongs) setOngVinculada(camp.ongs);
+          }
+        })
+        .catch(() => {});
+    } else if (ongId && !ongVinculada) {
+      ongService.buscarOngPorId(ongId)
+        .then((ong) => {
+          if (ong) setOngVinculada(ong);
+        })
+        .catch(() => {});
+    }
+  }, [searchParams, campanhaVinculada, ongVinculada]);
+
+  // Ajusta proporção padrão quando há ONG vinculada (100% ECA ou 100% IDOSO)
+  useEffect(() => {
+    const tipo = (ongVinculada?.fundo_tipo || '').toUpperCase();
+    if (tipo === 'ECA') setEcaRatio(100);
+    else if (tipo === 'IDOSO') setEcaRatio(0);
+  }, [ongVinculada?.id, ongVinculada?.fundo_tipo]);
 
   // Resultado calculado — null quando vazio, objeto quando há resultado
   const [calc, setCalc] = useState(null);
@@ -425,6 +478,47 @@ export function SimuladorIR() {
       {/* ─── Main Content ──────────────────────────────────────────────── */}
       <section className="py-16 px-4 md:px-6 bg-ice min-h-screen">
         <div className="max-w-6xl mx-auto">
+
+          {/* Banner ONG Beneficiária (Cenário B: Destinação Direcionada) */}
+          {ongVinculada && (
+            <motion.div
+              {...fadeUp}
+              className="mb-6 rounded-3xl border-2 border-emerald/30 bg-emerald/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-emerald text-white flex items-center justify-center flex-shrink-0">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-dark">
+                    ONG Beneficiária Selecionada
+                  </span>
+                  <h2 className="font-display font-bold text-base text-graphite-dark">
+                    {ongVinculada.nome}
+                    {campanhaVinculada?.titulo ? ` · ${campanhaVinculada.titulo}` : ''}
+                  </h2>
+                  <p className="text-xs text-graphite-light">
+                    Fundo Público Vinculado:{' '}
+                    <strong className="text-graphite-dark">{ongVinculada.fundo_tipo || 'ECA'}</strong> —{' '}
+                    <strong className="text-graphite-dark">{ongVinculada.fundo_nome || 'Fundo Municipal'}</strong>{' '}
+                    ({ongVinculada.fundo_cnpj || 'CNPJ não informado'})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setOngVinculada(null);
+                  setCampanhaVinculada(null);
+                  setEcaRatio(50);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-graphite/10 text-xs font-bold text-graphite-light hover:text-red-600 transition-colors self-start sm:self-center"
+              >
+                <X className="w-3.5 h-3.5" />
+                Simulação Livre
+              </button>
+            </motion.div>
+          )}
 
           {/* LGPD Consent Banner */}
           <motion.div
@@ -933,8 +1027,11 @@ export function SimuladorIR() {
                   isPF={isPF}
                   timingMode={timingMode}
                   onSelectTimingMode={setTimingMode}
+                  fundosPublicos={fundosPublicos}
                   selectedRegionId={selectedRegionId}
                   onSelectRegionId={setSelectedRegionId}
+                  ongVinculada={ongVinculada}
+                  campanhaVinculada={campanhaVinculada}
                 />
               </div>
             )}

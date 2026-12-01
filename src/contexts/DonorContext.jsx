@@ -52,8 +52,8 @@ export function DonorProvider({ children }) {
         ong_id: dadosDestinacao.ong_id || null,
         campanha_id: dadosDestinacao.campanha_id || null,
         valor: Number(dadosDestinacao.valor || 0),
-        fundo_governamental: dadosDestinacao.fundo_governamental,
-        codigo_darf: dadosDestinacao.codigo_darf,
+        fundo_governamental: dadosDestinacao.fundo_governamental || 'Fundo Público Municipal',
+        codigo_darf: String(dadosDestinacao.codigo_darf || '3351'),
         status: dadosDestinacao.status || 'Pendente',
       };
       const novaDestinacao = await destinacaoService.registrarDestinacao(payload);

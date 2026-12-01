@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { destinacaoService } from '../../services/destinacaoService';
 import {
@@ -11,6 +12,7 @@ import {
   FileCheck,
   AlertCircle,
   RefreshCw,
+  Landmark,
 } from 'lucide-react';
 import { PremiumButton } from '../../components/ui/PremiumButton';
 
@@ -51,14 +53,23 @@ export function AdminDashboard() {
               Visão consolidada das destinações fiscais, homologação de ONGs e auditoria fiscal no Supabase.
             </p>
           </div>
-          <button
-            onClick={carregarMetricas}
-            disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm transition-all"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Atualizar Dados
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/admin/homologacao?tab=fundos"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all"
+            >
+              <Landmark className="w-4 h-4" />
+              Cadastrar Fundo Público (ECA / FMI)
+            </Link>
+            <button
+              onClick={carregarMetricas}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm transition-all"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              Atualizar Dados
+            </button>
+          </div>
         </div>
 
         {error && (

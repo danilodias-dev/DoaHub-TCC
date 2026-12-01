@@ -60,8 +60,11 @@ export function CampaignProvider({ children }) {
       const formatted = (data || []).map(c => ({
         ...c,
         raised: Number(c.valor_arrecadado || 0),
+        raisedAmount: Number(c.valor_arrecadado || 0),
         goal: Number(c.meta || 0),
+        goalAmount: Number(c.meta || 0),
         donors: Number(c.total_doadores || 0),
+        donorsCount: Number(c.total_doadores || 0),
         category: c.categoria,
         title: c.titulo,
         description: c.descricao,
@@ -69,7 +72,9 @@ export function CampaignProvider({ children }) {
         launchDate: c.data_lancamento,
         deadline: c.data_encerramento,
         image: c.imagem_url,
+        imageUrl: c.imagem_url,
         ongName: c.ongs?.nome || 'Organização Parceira',
+        isOngVerificada: c.ongs?.is_verificada ?? true,
       }));
       setCampanhas(formatted);
       return formatted;

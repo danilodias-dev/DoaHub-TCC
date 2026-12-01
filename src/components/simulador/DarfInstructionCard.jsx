@@ -1,24 +1,24 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   FileText,
   Copy,
   Check,
   Printer,
-  Building2,
   Users,
   Heart,
   ShieldCheck,
   ChevronDown,
   MapPin,
   Calendar,
-  AlertTriangle,
   Building,
+  Building2,
   Landmark,
   FileCheck,
-  BookmarkPlus
+  BookmarkPlus,
+  ExternalLink,
 } from 'lucide-react';
-import { FISCAL_REGIONS, DARF_CODES } from '../../data/fiscalFunds';
+import { DARF_CODES, FALLBACK_FUNDOS_PUBLICOS, getDarfCode } from '../../data/fiscalFunds';
 import { useDonor } from '../../contexts/DonorContext';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -32,8 +32,11 @@ export function DarfInstructionCard({
   isPF,
   timingMode, // 'daa' | 'annual'
   onSelectTimingMode,
+  fundosPublicos = FALLBACK_FUNDOS_PUBLICOS,
   selectedRegionId,
-  onSelectRegionId
+  onSelectRegionId,
+  ongVinculada = null,
+  campanhaVinculada = null,
 }) {
   const [copiedKey, setCopiedKey] = useState(null);
   const [salvando, setSalvando] = useState(false);
@@ -41,7 +44,45 @@ export function DarfInstructionCard({
   const { registrarDestinacao } = useDonor();
   const { isAuthenticated } = useAuth();
 
-  const handleSalvarDestinacao = async (fundoTipo, valor, darfCodigo, fundoNome) => {
+  const listaFundos = fundosPublicos?.length > 0 ? fundosPublicos : FALLBACK_FUNDOS_PUBLICOS;
+  const fundoSelecionado =
+    listaFundos.find(r => String(r.id) === String(selectedRegionId)) || listaFundos[0];
+
+  // Roteamento Híbrido: se houver ONG vinculada, prioriza fundo_nome e fundo_cnpj da ONG no tipo correspondente
+  const ongFundoTipo = (ongVinculada?.fundo_tipo || '').toUpperCase();
+  const isOngEca = Boolean(ongVinculada && ongFundoTipo === 'ECA');
+  const isOngIdoso = Boolean(ongVinculada && ongFundoTipo === 'IDOSO');
+
+  const ecaFund = {
+    name: (isOngEca && ongVinculada?.fundo_nome) ? ongVinculada.fundo_nome : (fundoSelecionado.eca_nome || 'Fundo Municipal da Criança e do Adolescente (ECA)'),
+    cnpj: (isOngEca && ongVinculada?.fundo_cnpj) ? ongVinculada.fundo_cnpj : (fundoSelecionado.eca_cnpj || 'Não informado'),
+    bancoInfo: fundoSelecionado.eca_banco_info || 'Consulte a guia oficial do município',
+    portalUrl: fundoSelecionado.eca_portal_url || null,
+    esfera: fundoSelecionado.esfera || 'Municipal',
+    isFromOng: isOngEca && Boolean(ongVinculada?.fundo_nome),
+  };
+
+  const idosoFund = {
+    name: (isOngIdoso && ongVinculada?.fundo_nome) ? ongVinculada.fundo_nome : (fundoSelecionado.idoso_nome || 'Fundo Municipal do Idoso (FMI)'),
+    cnpj: (isOngIdoso && ongVinculada?.fundo_cnpj) ? ongVinculada.fundo_cnpj : (fundoSelecionado.idoso_cnpj || 'Não informado'),
+    bancoInfo: fundoSelecionado.idoso_banco_info || 'Consulte a guia oficial do município',
+    portalUrl: fundoSelecionado.idoso_portal_url || null,
+    esfera: fundoSelecionado.esfera || 'Municipal',
+    isFromOng: isOngIdoso && Boolean(ongVinculada?.fundo_nome),
+  };
+
+  // Força 'annual' para PJ caso esteja selecionado 'daa'
+  const effectiveTimingMode = isPF ? timingMode : 'annual';
+  const timingKey = effectiveTimingMode === 'annual' ? 'ANO_CALENDARIO' : 'DAA';
+
+  // Regra Fixa de Códigos de Receita DARF
+  const ecaDarfCode = getDarfCode('ECA', effectiveTimingMode, isPF); // sempre '3351'
+  const idosoDarfCode = getDarfCode('IDOSO', effectiveTimingMode, isPF); // '9090' (DAA PF) ou '6023' (Ano-Calendário / PJ)
+
+  const ecaInfo = DARF_CODES.ECA[timingKey];
+  const idosoInfo = DARF_CODES.IDOSO[timingKey];
+
+  const handleSalvarDestinacao = async (fundoTipo, valor, darfCodigo, fundoNome, fundoCnpj) => {
     if (!isAuthenticated) {
       setSalvoMsg('Faça login para salvar esta guia no seu histórico!');
       setTimeout(() => setSalvoMsg(null), 3500);
@@ -49,13 +90,16 @@ export function DarfInstructionCard({
     }
     setSalvando(true);
     try {
+      const fundoLabel = `${fundoNome || `Fundo ${fundoTipo}`} (${fundoCnpj || 'CNPJ não informado'})`;
       await registrarDestinacao({
-        valor,
-        fundo_governamental: `${fundoTipo} - ${fundoNome}`,
-        codigo_darf: darfCodigo,
+        ong_id: ongVinculada?.id || null,
+        campanha_id: campanhaVinculada?.id || null,
+        valor: Number(valor || 0),
+        fundo_governamental: fundoLabel,
+        codigo_darf: String(darfCodigo),
         status: 'Pendente',
       });
-      setSalvoMsg(`Guia ${fundoTipo} registrada no seu painel com sucesso!`);
+      setSalvoMsg(`Guia ${fundoTipo} (DARF ${darfCodigo}) registrada no seu painel com sucesso!`);
     } catch (err) {
       console.error(err);
       setSalvoMsg('Erro ao registrar no histórico.');
@@ -64,19 +108,6 @@ export function DarfInstructionCard({
       setTimeout(() => setSalvoMsg(null), 4000);
     }
   };
-
-  const currentRegion = FISCAL_REGIONS.find(r => r.id === selectedRegionId) || FISCAL_REGIONS[0];
-
-  // Força 'annual' para PJ caso esteja selecionado 'daa'
-  const effectiveTimingMode = isPF ? timingMode : 'annual';
-
-  const timingKey = effectiveTimingMode === 'annual' ? 'ANO_CALENDARIO' : 'DAA';
-  const ecaDarfCode = DARF_CODES.ECA[timingKey]?.code || '3351';
-  // Para PJ no Fundo do Idoso, a Receita Federal utiliza o código 6023 (ou depósito direto); omitir o código 9090 que é exclusivo do IRPF DAA
-  const idosoDarfCode = isPF ? (effectiveTimingMode === 'annual' ? '6023' : '9090') : '6023';
-
-  const ecaInfo = DARF_CODES.ECA[timingKey];
-  const idosoInfo = DARF_CODES.IDOSO[timingKey];
 
   const copyToClipboard = (text, key) => {
     navigator.clipboard.writeText(text);
@@ -92,24 +123,22 @@ export function DarfInstructionCard({
     return `=== DOAHUB - INSTRUÇÕES DE DESTINAÇÃO FISCAL ===
 Exercício: ${new Date().getFullYear()} | Modalidade: ${isPF ? 'Pessoa Física (IRPF)' : 'Pessoa Jurídica (IRPJ Lucro Real)'}
 Momento: ${effectiveTimingMode === 'annual' ? 'No Decorrer do Ano-Calendário / Apuração' : 'Diretamente na Declaração (DAA)'}
-Região / Fundo: ${currentRegion.name}
+Região / Fundo: ${fundoSelecionado.regiao_label}${ongVinculada ? `\nONG Beneficiária: ${ongVinculada.nome} (${ongVinculada.fundo_tipo} - ${ongVinculada.fundo_nome})` : ''}
 
 1. FUNDO DA CRIANÇA E DO ADOLESCENTE (ECA):
 - Valor a Destinar: ${formatBRL(calc.ecaLimit)}
 - Forma de Repasse / Código: ${isPF ? `DARF Cód. ${ecaDarfCode}` : `DARF Cód. ${ecaDarfCode} ou Depósito Bancário`}
-- CNPJ do Fundo: ${currentRegion.ecaFund.cnpj}
-- Beneficiário: ${currentRegion.ecaFund.name}
-- Banco: ${currentRegion.ecaFund.bank} | Agência: ${currentRegion.ecaFund.agency} | C/C: ${currentRegion.ecaFund.account}
-- Conselho Gestor: ${currentRegion.ecaFund.managingCouncil}
+- CNPJ do Fundo: ${ecaFund.cnpj}
+- Beneficiário: ${ecaFund.name}
+- Dados Bancários: ${ecaFund.bancoInfo}
 - Base Legal: Art. 260 da Lei Federal nº 8.069/90 (ECA)
 
-2. FUNDO DO IDOSO:
+2. FUNDO DO IDOSO (FMI):
 - Valor a Destinar: ${formatBRL(calc.idosoLimit)}
 - Forma de Repasse / Código: ${isPF ? (effectiveTimingMode === 'annual' ? `DARF Cód. ${idosoDarfCode}` : `DARF Cód. ${idosoDarfCode} (DAA)`) : `DARF Cód. ${idosoDarfCode} ou Depósito Bancário`}
-- CNPJ do Fundo: ${currentRegion.idosoFund.cnpj}
-- Beneficiário: ${currentRegion.idosoFund.name}
-- Banco: ${currentRegion.idosoFund.bank} | Agência: ${currentRegion.idosoFund.agency} | C/C: ${currentRegion.idosoFund.account}
-- Conselho Gestor: ${currentRegion.idosoFund.managingCouncil}
+- CNPJ do Fundo: ${idosoFund.cnpj}
+- Beneficiário: ${idosoFund.name}
+- Dados Bancários: ${idosoFund.bancoInfo}
 - Base Legal: Lei Federal nº 12.213/2010
 
 VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
@@ -178,6 +207,34 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
         </div>
       </div>
 
+      {/* ─── Banner de ONG Beneficiária (Cenário B: Roteamento Híbrido) ─── */}
+      {ongVinculada && (
+        <div className="mx-6 mt-5 p-4 rounded-2xl bg-emerald/10 border border-emerald/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald text-white flex items-center justify-center flex-shrink-0">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-dark">
+                Roteamento Direcionado · ONG Beneficiária
+              </span>
+              <p className="text-sm font-bold text-graphite-dark">
+                {ongVinculada.nome}
+                {campanhaVinculada?.titulo ? ` — ${campanhaVinculada.titulo}` : ''}
+              </p>
+              <p className="text-xs text-graphite-light mt-0.5">
+                Fundo Público Vinculado: <strong className="text-graphite-dark">{ongVinculada.fundo_tipo || 'ECA'}</strong> ·{' '}
+                {ongVinculada.fundo_nome || 'Fundo Municipal'} · CNPJ:{' '}
+                <span className="font-mono font-semibold text-graphite-dark">{ongVinculada.fundo_cnpj || 'Não informado'}</span>
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-white border border-emerald/20 text-emerald-dark text-xs font-bold self-start sm:self-center whitespace-nowrap">
+            Prioridade no Fundo {ongVinculada.fundo_tipo || 'ECA'}
+          </span>
+        </div>
+      )}
+
       {/* ─── Controles de Contexto Fiscal ─────────────────────────────── */}
       {salvoMsg && (
         <div className="mx-6 mt-4 p-3 bg-emerald/10 border border-emerald/20 text-emerald-dark text-xs font-bold rounded-2xl flex items-center gap-2">
@@ -193,7 +250,6 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
             Momento da Destinação Tributária
           </label>
           <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-graphite/10">
-            {/* Opção DAA — Desabilitada para PJ */}
             <button
               type="button"
               disabled={!isPF}
@@ -212,7 +268,6 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
               </span>
             </button>
 
-            {/* Opção Ano-Calendário */}
             <button
               type="button"
               onClick={() => onSelectTimingMode('annual')}
@@ -242,7 +297,7 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
           </span>
         </div>
 
-        {/* Seletor de Fundo Público / Região */}
+        {/* Seletor de Fundo Público / Região (dinâmico de public.fundos_publicos) */}
         <div className="flex flex-col gap-2">
           <label className="text-xs font-bold uppercase tracking-wider text-graphite-light flex items-center gap-1.5">
             <MapPin className="w-4 h-4 text-emerald" />
@@ -250,13 +305,13 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
           </label>
           <div className="relative">
             <select
-              value={selectedRegionId}
+              value={fundoSelecionado.id}
               onChange={(e) => onSelectRegionId(e.target.value)}
               className="w-full bg-white border border-graphite/10 rounded-2xl py-3 pl-4 pr-10 text-xs md:text-sm font-bold text-graphite-dark outline-none focus:border-emerald focus:ring-2 focus:ring-emerald/10 cursor-pointer appearance-none"
             >
-              {FISCAL_REGIONS.map(region => (
-                <option key={region.id} value={region.id}>
-                  {region.name}
+              {listaFundos.map(fundo => (
+                <option key={fundo.id} value={fundo.id}>
+                  {fundo.regiao_label}
                 </option>
               ))}
             </select>
@@ -273,23 +328,31 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* 1. GUIA DARF - ECA */}
-          <div className="border border-blue-200 bg-blue-50/40 rounded-3xl p-6 flex flex-col justify-between gap-5 relative overflow-hidden">
+          <div className={`border rounded-3xl p-6 flex flex-col justify-between gap-5 relative overflow-hidden ${
+            ecaFund.isFromOng ? 'border-blue-400 bg-blue-50/70 ring-2 ring-blue-400/20' : 'border-blue-200 bg-blue-50/40'
+          }`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold flex-shrink-0 shadow-md shadow-blue-500/20">
                   <Users className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-100 px-2 py-0.5 rounded-md">
-                    Guia 1 · Infância e Juventude
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-100 px-2 py-0.5 rounded-md">
+                      Guia 1 · Infância e Juventude
+                    </span>
+                    {ecaFund.isFromOng && (
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
+                        Fundo da ONG
+                      </span>
+                    )}
+                  </div>
                   <h4 className="text-base font-bold text-graphite-dark mt-1">
                     Fundo dos Direitos da Criança (ECA)
                   </h4>
                 </div>
               </div>
 
-              {/* Badge Código da Receita ou Forma de Repasse */}
               <div className="flex flex-col items-end">
                 <span className="text-[10px] text-graphite-light uppercase font-bold">
                   {isPF ? 'Cód. Receita' : 'Forma de Repasse'}
@@ -312,11 +375,11 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
               <div className="flex justify-between items-center">
                 <span className="text-graphite-light">CNPJ do Fundo:</span>
                 <div className="flex items-center gap-1.5 font-mono font-bold text-graphite-dark">
-                  <span>{currentRegion.ecaFund.cnpj}</span>
+                  <span>{ecaFund.cnpj}</span>
                   <button
                     type="button"
                     title="Copiar CNPJ"
-                    onClick={() => copyToClipboard(currentRegion.ecaFund.cnpj, 'cnpj-eca')}
+                    onClick={() => copyToClipboard(ecaFund.cnpj, 'cnpj-eca')}
                     className="p-1 hover:bg-ice rounded text-graphite-light hover:text-blue-600 transition-colors"
                   >
                     {copiedKey === 'cnpj-eca' ? <Check className="w-3.5 h-3.5 text-emerald" /> : <Copy className="w-3.5 h-3.5" />}
@@ -326,19 +389,19 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
 
               <div className="flex justify-between items-start gap-2">
                 <span className="text-graphite-light flex-shrink-0">Beneficiário:</span>
-                <span className="text-right font-medium text-graphite-dark truncate" title={currentRegion.ecaFund.name}>
-                  {currentRegion.ecaFund.name}
+                <span className="text-right font-medium text-graphite-dark line-clamp-2" title={ecaFund.name}>
+                  {ecaFund.name}
                 </span>
               </div>
 
-              {/* Dados Bancários Oficiais para PJ/Depósito */}
-              <div className="flex justify-between items-center bg-blue-50/60 p-2 rounded-xl border border-blue-100">
-                <span className="text-graphite-light flex items-center gap-1">
+              {/* Dados Bancários Oficiais */}
+              <div className="flex justify-between items-center gap-2 bg-blue-50/60 p-2 rounded-xl border border-blue-100">
+                <span className="text-graphite-light flex items-center gap-1 flex-shrink-0">
                   <Landmark className="w-3.5 h-3.5 text-blue-600" />
                   Conta Oficial:
                 </span>
-                <span className="font-mono font-bold text-blue-950">
-                  {currentRegion.ecaFund.bank} · Ag: {currentRegion.ecaFund.agency} · C/C: {currentRegion.ecaFund.account}
+                <span className="font-mono font-bold text-blue-950 text-right">
+                  {ecaFund.bancoInfo}
                 </span>
               </div>
 
@@ -353,6 +416,19 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
                   <span>Comprovação via Recibo de Doação Incentivada (CMDCA) para lançamento no LALUR.</span>
                 </div>
               )}
+
+              {/* Link discreto para Emissão Oficial no Portal ECA */}
+              {ecaFund.portalUrl && (
+                <a
+                  href={ecaFund.portalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl border border-blue-200 bg-blue-50/50 hover:bg-blue-100/70 text-blue-700 font-semibold text-[11px] transition-colors"
+                >
+                  <span>Emitir Guia no Portal Oficial (ECA)</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
 
             {/* Ação rápida da guia */}
@@ -363,7 +439,7 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleSalvarDestinacao('ECA', calc.ecaLimit, ecaDarfCode, currentRegion.ecaFund.name)}
+                  onClick={() => handleSalvarDestinacao('ECA', calc.ecaLimit, ecaDarfCode, ecaFund.name, ecaFund.cnpj)}
                   disabled={salvando}
                   className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 transition-colors"
                 >
@@ -373,36 +449,44 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
                 <button
                   type="button"
                   onClick={() => copyToClipboard(
-                    `FUNDO ECA: CNPJ ${currentRegion.ecaFund.cnpj} | Banco: ${currentRegion.ecaFund.bank} Ag: ${currentRegion.ecaFund.agency} C/C: ${currentRegion.ecaFund.account} | Valor: ${formatBRL(calc.ecaLimit)}`,
+                    `FUNDO ECA: ${ecaFund.name} | CNPJ ${ecaFund.cnpj} | ${ecaFund.bancoInfo} | DARF ${ecaDarfCode} | Valor: ${formatBRL(calc.ecaLimit)}`,
                     'guide-eca'
                   )}
                   className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-900 hover:underline"
                 >
                   {copiedKey === 'guide-eca' ? <Check className="w-3.5 h-3.5 text-emerald" /> : <Copy className="w-3.5 h-3.5" />}
-                  {isPF ? 'Copiar Linha Digitável' : 'Copiar Dados Bancários'}
+                  {isPF ? 'Copiar Dados DARF' : 'Copiar Dados Bancários'}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* 2. GUIA DARF - IDOSO */}
-          <div className="border border-rose-200 bg-rose-50/40 rounded-3xl p-6 flex flex-col justify-between gap-5 relative overflow-hidden">
+          {/* 2. GUIA DARF - IDOSO (FMI) */}
+          <div className={`border rounded-3xl p-6 flex flex-col justify-between gap-5 relative overflow-hidden ${
+            idosoFund.isFromOng ? 'border-rose-400 bg-rose-50/70 ring-2 ring-rose-400/20' : 'border-rose-200 bg-rose-50/40'
+          }`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-bold flex-shrink-0 shadow-md shadow-rose-500/20">
                   <Heart className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">
-                    Guia 2 · Terceira Idade
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">
+                      Guia 2 · Terceira Idade
+                    </span>
+                    {idosoFund.isFromOng && (
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
+                        Fundo da ONG
+                      </span>
+                    )}
+                  </div>
                   <h4 className="text-base font-bold text-graphite-dark mt-1">
                     Fundo Municipal do Idoso (FMI)
                   </h4>
                 </div>
               </div>
 
-              {/* Badge Código da Receita / Forma de Repasse */}
               <div className="flex flex-col items-end">
                 <span className="text-[10px] text-graphite-light uppercase font-bold">
                   {isPF ? 'Cód. Receita' : 'Forma de Repasse'}
@@ -425,11 +509,11 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
               <div className="flex justify-between items-center">
                 <span className="text-graphite-light">CNPJ do Fundo:</span>
                 <div className="flex items-center gap-1.5 font-mono font-bold text-graphite-dark">
-                  <span>{currentRegion.idosoFund.cnpj}</span>
+                  <span>{idosoFund.cnpj}</span>
                   <button
                     type="button"
                     title="Copiar CNPJ"
-                    onClick={() => copyToClipboard(currentRegion.idosoFund.cnpj, 'cnpj-idoso')}
+                    onClick={() => copyToClipboard(idosoFund.cnpj, 'cnpj-idoso')}
                     className="p-1 hover:bg-ice rounded text-graphite-light hover:text-rose-600 transition-colors"
                   >
                     {copiedKey === 'cnpj-idoso' ? <Check className="w-3.5 h-3.5 text-emerald" /> : <Copy className="w-3.5 h-3.5" />}
@@ -439,19 +523,19 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
 
               <div className="flex justify-between items-start gap-2">
                 <span className="text-graphite-light flex-shrink-0">Beneficiário:</span>
-                <span className="text-right font-medium text-graphite-dark truncate" title={currentRegion.idosoFund.name}>
-                  {currentRegion.idosoFund.name}
+                <span className="text-right font-medium text-graphite-dark line-clamp-2" title={idosoFund.name}>
+                  {idosoFund.name}
                 </span>
               </div>
 
-              {/* Dados Bancários Oficiais para PJ/Depósito */}
-              <div className="flex justify-between items-center bg-rose-50/60 p-2 rounded-xl border border-rose-100">
-                <span className="text-graphite-light flex items-center gap-1">
+              {/* Dados Bancários Oficiais */}
+              <div className="flex justify-between items-center gap-2 bg-rose-50/60 p-2 rounded-xl border border-rose-100">
+                <span className="text-graphite-light flex items-center gap-1 flex-shrink-0">
                   <Landmark className="w-3.5 h-3.5 text-rose-600" />
                   Conta Oficial:
                 </span>
-                <span className="font-mono font-bold text-rose-950">
-                  {currentRegion.idosoFund.bank} · Ag: {currentRegion.idosoFund.agency} · C/C: {currentRegion.idosoFund.account}
+                <span className="font-mono font-bold text-rose-950 text-right">
+                  {idosoFund.bancoInfo}
                 </span>
               </div>
 
@@ -466,6 +550,19 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
                   <span>Comprovação via Recibo de Doação Incentivada (CMI) para lançamento no LALUR.</span>
                 </div>
               )}
+
+              {/* Link discreto para Emissão Oficial no Portal FMI */}
+              {idosoFund.portalUrl && (
+                <a
+                  href={idosoFund.portalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-100/70 text-rose-700 font-semibold text-[11px] transition-colors"
+                >
+                  <span>Emitir Guia no Portal Oficial (FMI)</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
 
             {/* Ação rápida da guia */}
@@ -476,7 +573,7 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleSalvarDestinacao('IDOSO', calc.idosoLimit, idosoDarfCode, currentRegion.idosoFund.name)}
+                  onClick={() => handleSalvarDestinacao('IDOSO', calc.idosoLimit, idosoDarfCode, idosoFund.name, idosoFund.cnpj)}
                   disabled={salvando}
                   className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 transition-colors"
                 >
@@ -486,13 +583,13 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
                 <button
                   type="button"
                   onClick={() => copyToClipboard(
-                    `FUNDO IDOSO: CNPJ ${currentRegion.idosoFund.cnpj} | Banco: ${currentRegion.idosoFund.bank} Ag: ${currentRegion.idosoFund.agency} C/C: ${currentRegion.idosoFund.account} | Valor: ${formatBRL(calc.idosoLimit)}`,
+                    `FUNDO IDOSO: ${idosoFund.name} | CNPJ ${idosoFund.cnpj} | ${idosoFund.bancoInfo} | DARF ${idosoDarfCode} | Valor: ${formatBRL(calc.idosoLimit)}`,
                     'guide-idoso'
                   )}
                   className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 hover:text-rose-900 hover:underline"
                 >
                   {copiedKey === 'guide-idoso' ? <Check className="w-3.5 h-3.5 text-emerald" /> : <Copy className="w-3.5 h-3.5" />}
-                  {isPF ? 'Copiar Linha Digitável' : 'Copiar Dados Bancários'}
+                  {isPF ? 'Copiar Dados DARF' : 'Copiar Dados Bancários'}
                 </button>
               </div>
             </div>
@@ -510,20 +607,18 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
           </div>
 
           {isPF ? (
-            /* Fluxo Pessoa Física */
             <ol className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-graphite leading-relaxed list-decimal list-inside">
               <li className="bg-white p-3 rounded-xl border border-graphite/5">
                 <strong>1. Localize a Ficha:</strong> No menu lateral esquerdo do IRPF, clique em <em>"Doações Diretamente na Declaração"</em> e escolha a aba (Criança/Adolescente ou Idoso).
               </li>
               <li className="bg-white p-3 rounded-xl border border-graphite/5">
-                <strong>2. Selecione o Fundo:</strong> Clique em <em>"Novo"</em>, selecione o Tipo de Fundo (<strong>{currentRegion.ecaFund.esfera}</strong>), UF (<strong>{currentRegion.state}</strong>) e confirme o CNPJ <strong>{currentRegion.ecaFund.cnpj}</strong>.
+                <strong>2. Selecione o Fundo:</strong> Clique em <em>"Novo"</em>, selecione o Tipo de Fundo (<strong>{ecaFund.esfera}</strong>), UF (<strong>{fundoSelecionado.estado || 'SP'}</strong>) e confirme o CNPJ <strong>{ecaFund.cnpj}</strong>.
               </li>
               <li className="bg-white p-3 rounded-xl border border-graphite/5">
                 <strong>3. Emita e Pague o DARF:</strong> No menu <em>"Imprimir" &gt; "DARF - Doações Diretamente na Declaração"</em>, pague a guia até o último dia útil de abril. O valor abaterá do seu imposto a pagar ou aumentará sua restituição!
               </li>
             </ol>
           ) : (
-            /* Fluxo Pessoa Jurídica */
             <ol className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-graphite leading-relaxed list-decimal list-inside">
               <li className="bg-white p-3 rounded-xl border border-graphite/5">
                 <strong>1. Efetue a Transferência:</strong> Realize a transferência do valor (respeitando o teto de 1% IRPJ por fundo) diretamente para a conta bancária oficial do Fundo Municipal (FUMCAD/FMID) até o final do período de apuração.
