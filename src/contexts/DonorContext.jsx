@@ -107,6 +107,11 @@ export function DonorProvider({ children }) {
     }
   }, []);
 
+  const emitirComprovante = useCallback(async (destinacaoId, reemitir = false) => {
+    const comprovante = await storageService.emitirComprovante(destinacaoId, reemitir);
+    return comprovante;
+  }, []);
+
   // Total acumulado destinado pelo doador
   const totalDestinado = useMemo(() => {
     return destinacoes.reduce((acc, curr) => acc + Number(curr.valor || 0), 0);
@@ -151,6 +156,7 @@ export function DonorProvider({ children }) {
         registrarDestinacao,
         uploadComprovante,
         baixarComprovante,
+        emitirComprovante,
         loading,
         error,
         // Compatibilidade com telas legadas do doador

@@ -53,6 +53,14 @@ export const storageService = {
     return data?.signedUrl || null;
   },
 
+  async emitirComprovante(destinacaoId, reemitir = false) {
+    const { data, error } = await supabase.functions.invoke('emitir-comprovante', {
+      body: { destinacaoId, reemitir },
+    });
+    if (error) throw error;
+    return data?.comprovante;
+  },
+
   /**
    * Remove arquivo do storage
    */

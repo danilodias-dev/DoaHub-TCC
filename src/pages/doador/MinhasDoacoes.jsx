@@ -7,7 +7,8 @@ import { useDonor } from '../../contexts/DonorContext';
 export function MinhasDoacoes() {
   const [searchTerm, setSearchTerm] = useState('');
   const [uploadingId, setUploadingId] = useState(null);
-  const { destinacoes, donations, totalDestinado, uploadComprovante, baixarComprovante, loading } = useDonor();
+  const [emittingId, setEmittingId] = useState(null);
+  const { destinacoes, donations, totalDestinado, uploadComprovante, baixarComprovante, emitirComprovante, loading } = useDonor();
 
   const pageVariants = {
     initial: { opacity: 0, x: -10 },
@@ -110,6 +111,23 @@ export function MinhasDoacoes() {
                     </div>
 
                     <div className="flex justify-end gap-2 items-center">
+                      <button
+                        type="button"
+                        disabled={emittingId === d.id}
+                        onClick={async () => {
+                          setEmittingId(d.id);
+                          try {
+                            const comprovante = await emitirComprovante(d.id);
+                            await baixarComprovante(comprovante.caminho_storage);
+                          } finally {
+                            setEmittingId(null);
+                          }
+                        }}
+                        className="flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-800 hover:text-white transition-all disabled:opacity-50"
+                        title="Emitir comprovante de simulação"
+                      >
+                        <FileText className="w-4 h-4" /> <span className="hidden lg:inline">{emittingId === d.id ? 'Emitindo...' : 'Emitir'}</span>
+                      </button>
                       {d.comprovante_url ? (
                         <button 
                           onClick={() => baixarComprovante(d.comprovante_url)}
