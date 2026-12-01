@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 import { ongService } from '../../services/ongService';
 import { storageService } from '../../services/storageService';
 import { useAuth } from '../../contexts/AuthContext';
+import { uploadAndRegisterDocuments } from '../../utils/documentUpload';
 
 const ACCEPTED_TYPES = [
   'application/pdf',
@@ -147,16 +148,8 @@ export function OnboardingStep2() {
 
       if (!userId) throw new Error('Não foi possível obter o ID do usuário autenticado.');
 
-      // Upload dos 4 documentos jurídicos no Storage do Supabase (com fallback gracioso de metadados)
-      await Promise.all(
-        DOCUMENT_SLOTS.map(({ key }) =>
-          storageService.uploadDocumentoOng({
-            usuarioId: userId,
-            docType: key,
-            file: files[key],
-          })
-        )
-      );
+      const { data: verificacao, error: erroVerificacao } = await supabase.functions.invoke('verificar-cnpj-ong', { body: { cnpj: step1.cnpj } });
+      if (erroVerificacao) throw erroVerificacao;
 
       const ongExistente = await ongService.buscarOngPorUsuarioId(userId);
 
@@ -176,17 +169,30 @@ export function OnboardingStep2() {
         fundo_cnpj: step1.fundo_cnpj || null,
         fundo_nome: step1.fundo_nome || null,
         is_verificada: false,
+        situacao_cnpj: verificacao?.status === 'ativo' ? 'ativo' : 'pendente',
+        motivo_situacao_cnpj: verificacao?.motivo || null,
+        verificado_cnpj_em: new Date().toISOString(),
       };
 
+      let ongId;
       if (ongExistente) {
         const { error } = await supabase
           .from('ongs')
           .update({ ...payload, atualizado_em: new Date().toISOString() })
           .eq('id', ongExistente.id);
         if (error) throw error;
+        ongId = ongExistente.id;
       } else {
-        await ongService.cadastrarOng(payload);
+        const ong = await ongService.cadastrarOng(payload);
+        ongId = ong.id;
       }
+
+      const resultados = await uploadAndRegisterDocuments({
+        slots: DOCUMENT_SLOTS.map(({ key }) => ({ key, file: files[key] })),
+        upload: (key, file) => storageService.uploadDocumentoOng({ usuarioId: userId, docType: key, file }),
+        persist: ({ key, path, status, reason }) => ongService.registrarDocumento({ ongId, tipoDocumento: key, caminhoStorage: path, status, motivoErro: reason }),
+      });
+      if (resultados.some((resultado) => !resultado.ok)) throw new Error('Um ou mais documentos não foram enviados. Eles ficaram pendentes para novo envio.');
 
       await reloadProfile();
 

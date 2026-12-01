@@ -20,6 +20,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { PremiumButton } from '../../components/ui/PremiumButton';
 import { ProfileSwitcher } from '../../components/auth/ProfileSwitcher';
 import { useAuth } from '../../contexts/AuthContext';
+import { validarCNPJ } from '../../../supabase/functions/_shared/cnpj.js';
 
 const STEPS = [
   { id: 1, label: 'Dados da ONG', path: '/ong/onboarding/1' },
@@ -123,8 +124,8 @@ export function OnboardingStep1() {
     e.preventDefault();
     setFormError('');
 
-    if (onlyDigits(form.cnpj).length !== 14) {
-      setFormError('Informe um CNPJ válido com 14 dígitos (00.000.000/0000-00).');
+    if (!validarCNPJ(form.cnpj)) {
+      setFormError('Informe um CNPJ válido, incluindo os dígitos verificadores.');
       return;
     }
 
@@ -149,8 +150,8 @@ export function OnboardingStep1() {
       return;
     }
 
-    if (onlyDigits(form.fundo_cnpj).length !== 14) {
-      setFormError('Informe um CNPJ válido para o Fundo Público com 14 dígitos.');
+    if (!validarCNPJ(form.fundo_cnpj)) {
+      setFormError('Informe um CNPJ válido para o Fundo Público, incluindo os dígitos verificadores.');
       return;
     }
 

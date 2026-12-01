@@ -90,4 +90,14 @@ export const ongService = {
     if (error) throw error;
     return data;
   },
+
+  async registrarDocumento({ ongId, tipoDocumento, caminhoStorage = null, status, motivoErro = null }) {
+    const { data, error } = await supabase
+      .from('documentos_ong')
+      .upsert({ ong_id: ongId, tipo_documento: tipoDocumento, caminho_storage: caminhoStorage, status, motivo_erro: motivoErro }, { onConflict: 'ong_id,tipo_documento' })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
 };
