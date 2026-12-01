@@ -1,24 +1,45 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MapPin, Users, Heart, Share2, CheckCircle2, ChevronLeft, Calendar, ShieldCheck, Calculator, Landmark } from 'lucide-react';
+import {
+  MapPin,
+  Users,
+  Heart,
+  Share2,
+  CheckCircle2,
+  ChevronLeft,
+  Calendar,
+  ShieldCheck,
+  Calculator,
+  Landmark,
+  ExternalLink,
+  AlertTriangle,
+} from 'lucide-react';
 import { PremiumButton } from '../../components/ui/PremiumButton';
 import { motionTokens } from '../../utils/motion';
 import { campaignService } from '../../services/campaignService';
+import { useCampaigns } from '../../contexts/CampaignContext';
+import { getCampaignDonationMode, getCategoryFallbackImage } from '../../utils/fiscalRules';
 
 export function Campanha() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { selecionarCampanha } = useCampaigns();
   const [activeTab, setActiveTab] = useState('sobre');
   const [campanha, setCampanha] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [coverSrc, setCoverSrc] = useState('');
 
   useEffect(() => {
     let mounted = true;
     setLoading(true);
     campaignService.buscarCampanhaPorId(id)
       .then((data) => {
-        if (mounted) setCampanha(data);
+        if (mounted) {
+          setCampanha(data);
+          const fallback = getCategoryFallbackImage(data?.categoria);
+          setCoverSrc(data?.imagem_url || fallback);
+        }
       })
       .catch(() => {
         if (mounted) setCampanha(null);
@@ -36,15 +57,15 @@ export function Campanha() {
     ongName: campanha.ongs?.nome || 'Organização Verificada',
     ong: campanha.ongs || null,
     location: campanha.localizacao || (campanha.ongs ? `${campanha.ongs.cidade}, ${campanha.ongs.estado}` : 'Brasil'),
-    coverUrl: campanha.imagem_url || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=1600&auto=format&fit=crop',
+    fallbackCover: getCategoryFallbackImage(campanha.categoria),
     raisedAmount: Number(campanha.valor_arrecadado || 0),
     goalAmount: Number(campanha.meta || 1) || 1,
     donorsCount: Number(campanha.total_doadores || 0),
     daysLeft: campanha.data_encerramento
       ? Math.max(0, Math.ceil((new Date(campanha.data_encerramento) - new Date()) / (1000 * 60 * 60 * 24)))
       : 30,
-    description: campanha.descricao || 'Projeto social auditado e habilitado para captação incentivada via DoaHub.',
-    transparencyTokens: ['ONG Verificada (RF06)', 'Repasse Direto via Fundo Público', 'Impacto Mensurável'],
+    description: campanha.descricao || 'Projeto social auditado e habilitado para captação via DoaHub.',
+    transparencyTokens: ['ONG Verificada (RF06)', 'Transparência Auditada', 'Impacto Mensurável'],
   } : null;
 
   const pageVariants = {
@@ -71,9 +92,11 @@ export function Campanha() {
   }
 
   const progressPercentage = Math.min(Math.round((proj.raisedAmount / proj.goalAmount) * 100), 100);
+  const donationMode = getCampaignDonationMode(proj.ong);
 
-  const handleDestinarIR = () => {
-    navigate(`/simulador-ir?campanhaId=${proj.id}`, {
+  const handleGoToSimulator = (modo) => {
+    selecionarCampanha(campanha);
+    navigate(`/simulador?campanhaId=${proj.id}&modo=${modo}`, {
       state: {
         ong: proj.ong,
         campanha,
@@ -111,7 +134,14 @@ export function Campanha() {
             animate={{ opacity: 1, scale: 1 }}
             className="w-full aspect-video md:aspect-[21/9] bg-white rounded-3xl overflow-hidden shadow-sm"
           >
-            <img src={proj.coverUrl} alt={proj.title} className="w-full h-full object-cover" />
+            <img
+              src={coverSrc || proj.fallbackCover}
+              alt={proj.title}
+              onError={() => {
+                if (coverSrc !== proj.fallbackCover) setCoverSrc(proj.fallbackCover);
+              }}
+              className="w-full h-full object-cover"
+            />
           </motion.div>
 
           <motion.div
@@ -122,6 +152,17 @@ export function Campanha() {
           >
             <div className="flex flex-wrap items-center gap-3">
               <span className="px-3 py-1 bg-emerald/10 text-emerald text-sm font-bold rounded-full uppercase tracking-wider">{proj.category}</span>
+              {donationMode.hasFiscalDeduction ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-full">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Dedução IR (DARF)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500 text-white text-xs font-bold rounded-full">
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Site Externo • Sem Dedução de IR
+                </span>
+              )}
               <p className="text-sm text-graphite-light font-medium flex items-center gap-1.5">
                 <MapPin className="w-4 h-4" /> {proj.location}
               </p>
@@ -137,14 +178,24 @@ export function Campanha() {
               </p>
             </div>
 
-            {proj.ong?.fundo_nome && (
+            {donationMode.hasFiscalDeduction ? (
               <div className="p-4 rounded-2xl bg-white border border-emerald/20 flex items-start gap-3">
                 <Landmark className="w-5 h-5 text-emerald flex-shrink-0 mt-0.5" />
                 <div className="text-xs">
                   <p className="font-bold text-graphite-dark">
-                    Fundo Público Vinculado ({proj.ong.fundo_tipo || 'ECA'}): {proj.ong.fundo_nome}
+                    Fundo Público Vinculado ({proj.ong.fundo_tipo}): {proj.ong.fundo_nome || 'Fundo Público Oficial'}
                   </p>
-                  <p className="text-graphite-light font-mono mt-0.5">CNPJ: {proj.ong.fundo_cnpj || 'Não informado'}</p>
+                  <p className="text-graphite-light font-mono mt-0.5">CNPJ: {proj.ong.fundo_cnpj}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="text-xs text-amber-900">
+                  <p className="font-bold">Apoio Direto no Site Oficial da Instituição (Sem Dedução de IR)</p>
+                  <p className="mt-0.5">
+                    Esta instituição não possui fundo público ECA/IDOSO vinculado para emissão de DARF. A doação é realizada diretamente no canal oficial da ONG, sem abatimento no Imposto de Renda.
+                  </p>
                 </div>
               </div>
             )}
@@ -229,27 +280,49 @@ export function Campanha() {
 
             <hr className="border-graphite/10" />
 
-            <div className="flex flex-col gap-3">
-              <PremiumButton
-                size="lg"
-                onClick={handleDestinarIR}
-                className="w-full shadow-emerald/30 shadow-2xl hover:-translate-y-1 gap-2"
-              >
-                <Calculator className="w-5 h-5" />
-                Destinar via IR (DARF)
-              </PremiumButton>
-              <Link to={`/checkout/${proj.id}`} className="w-full">
+            {donationMode.hasFiscalDeduction ? (
+              <div className="flex flex-col gap-3">
+                <PremiumButton
+                  size="lg"
+                  onClick={() => handleGoToSimulator('darf')}
+                  className="w-full shadow-emerald/30 shadow-2xl hover:-translate-y-1 gap-2"
+                >
+                  <Calculator className="w-5 h-5" />
+                  Destinar via IR (DARF)
+                </PremiumButton>
                 <button
                   type="button"
+                  onClick={() => handleGoToSimulator('pix')}
                   className="w-full py-3 rounded-2xl border border-graphite/15 text-sm font-bold text-graphite-dark hover:bg-ice transition-colors"
                 >
                   Doação Direta via PIX
                 </button>
-              </Link>
-              <p className="text-center text-xs font-medium text-graphite-light mt-1 flex items-center justify-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> Roteamento Oficial para Fundo Público
-              </p>
-            </div>
+                <p className="text-center text-xs font-medium text-graphite-light mt-1 flex items-center justify-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Roteamento Oficial para Fundo Público
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {donationMode.externalUrl ? (
+                  <a
+                    href={donationMode.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-4 px-5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm text-center inline-flex items-center justify-center gap-2 shadow-lg transition-colors"
+                  >
+                    <span>Apoiar no Site Oficial</span>
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                ) : (
+                  <div className="p-3 rounded-xl bg-gray-100 text-xs text-gray-600 text-center font-medium">
+                    Site oficial não informado pela instituição.
+                  </div>
+                )}
+                <p className="text-center text-xs font-medium text-amber-700 mt-1">
+                  Redirecionamento externo • Sem dedução fiscal no IR.
+                </p>
+              </div>
+            )}
           </motion.div>
         </div>
 

@@ -43,3 +43,56 @@ export function calculateFiscalIncentivePF({ impostoDevido = 0, isCompleta = tru
     eligible: true
   };
 }
+
+/**
+ * Determina o modo de doação de uma ONG/Campanha:
+ * - Destinação Fiscal (IR): possui fundo_cnpj preenchido e fundo_tipo em 'ECA' ou 'IDOSO'
+ * - Redirecionamento Externo (Sem IR): sem fundo vinculado (ou fundo_tipo DIRETO/NENHUM) com website
+ */
+export function getCampaignDonationMode(ong) {
+  const fundoTipo = String(ong?.fundo_tipo || '').trim().toUpperCase();
+  const fundoCnpj = String(ong?.fundo_cnpj || '').trim();
+  const hasFiscalFund = Boolean(fundoCnpj && (fundoTipo === 'ECA' || fundoTipo === 'IDOSO'));
+
+  const rawWebsite = String(ong?.website || '').trim();
+  const externalUrl = rawWebsite
+    ? (rawWebsite.startsWith('http://') || rawWebsite.startsWith('https://') ? rawWebsite : `https://${rawWebsite}`)
+    : null;
+
+  return {
+    hasFiscalDeduction: hasFiscalFund,
+    isExternal: !hasFiscalFund && Boolean(externalUrl),
+    externalUrl,
+    fundoTipo: hasFiscalFund ? fundoTipo : null,
+  };
+}
+
+const CATEGORY_FALLBACK_IMAGES = {
+  educacao: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&auto=format&fit=crop',
+  saude: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&auto=format&fit=crop',
+  esporte: 'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=800&auto=format&fit=crop',
+  idoso: 'https://images.unsplash.com/photo-1581579438747-1dc8d17bbce4?w=800&auto=format&fit=crop',
+  assistencia: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=800&auto=format&fit=crop',
+  inclusao: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800&auto=format&fit=crop',
+  ambiente: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&auto=format&fit=crop',
+  default: 'https://images.unsplash.com/photo-1559024094-4a1e4495c3c1?w=800&auto=format&fit=crop',
+};
+
+/**
+ * Retorna imagem de fallback compatível com a categoria da campanha
+ */
+export function getCategoryFallbackImage(category = '') {
+  const norm = String(category || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (norm.includes('educa')) return CATEGORY_FALLBACK_IMAGES.educacao;
+  if (norm.includes('saude')) return CATEGORY_FALLBACK_IMAGES.saude;
+  if (norm.includes('esporte') || norm.includes('cultura')) return CATEGORY_FALLBACK_IMAGES.esporte;
+  if (norm.includes('idos')) return CATEGORY_FALLBACK_IMAGES.idoso;
+  if (norm.includes('assist') || norm.includes('fome') || norm.includes('aliment')) return CATEGORY_FALLBACK_IMAGES.assistencia;
+  if (norm.includes('inclus') || norm.includes('digital') || norm.includes('tecnolog')) return CATEGORY_FALLBACK_IMAGES.inclusao;
+  if (norm.includes('ambient')) return CATEGORY_FALLBACK_IMAGES.ambiente;
+  return CATEGORY_FALLBACK_IMAGES.default;
+}

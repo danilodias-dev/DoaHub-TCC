@@ -332,28 +332,33 @@ export function SimuladorIR() {
     return () => { mounted = false; };
   }, []);
 
-  // Carrega ONG/Campanha por query param caso venha por link direto
-  useEffect(() => {
-    const campanhaId = searchParams.get('campanhaId');
-    const ongId = searchParams.get('ongId');
+  // Carrega ONG/Campanha por query param caso venha por link direto ou após F5
+  const campanhaIdParam = searchParams.get('campanhaId');
+  const ongIdParam = searchParams.get('ongId');
+  const modoParam = searchParams.get('modo');
 
-    if (campanhaId && !campanhaVinculada) {
-      campaignService.buscarCampanhaPorId(campanhaId)
-        .then((camp) => {
-          if (camp) {
+  useEffect(() => {
+    let active = true;
+    if (campanhaIdParam) {
+      if (String(campanhaVinculada?.id) !== String(campanhaIdParam) || !ongVinculada) {
+        campaignService.buscarCampanhaPorId(campanhaIdParam)
+          .then((camp) => {
+            if (!active || !camp) return;
             setCampanhaVinculada(camp);
             if (camp.ongs) setOngVinculada(camp.ongs);
-          }
-        })
-        .catch(() => {});
-    } else if (ongId && !ongVinculada) {
-      ongService.buscarOngPorId(ongId)
+          })
+          .catch(() => {});
+      }
+    } else if (ongIdParam && String(ongVinculada?.id) !== String(ongIdParam)) {
+      ongService.buscarOngPorId(ongIdParam)
         .then((ong) => {
-          if (ong) setOngVinculada(ong);
+          if (!active || !ong) return;
+          setOngVinculada(ong);
         })
         .catch(() => {});
     }
-  }, [searchParams, campanhaVinculada, ongVinculada]);
+    return () => { active = false; };
+  }, [campanhaIdParam, ongIdParam, campanhaVinculada?.id, ongVinculada]);
 
   // Ajusta proporção padrão quando há ONG vinculada (100% ECA ou 100% IDOSO)
   useEffect(() => {
@@ -491,7 +496,7 @@ export function SimuladorIR() {
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-dark">
-                    ONG Beneficiária Selecionada
+                    ONG Beneficiária Selecionada {modoParam === 'pix' ? '· Modalidade PIX Direto' : modoParam === 'darf' ? '· Modalidade DARF (IR)' : ''}
                   </span>
                   <h2 className="font-display font-bold text-base text-graphite-dark">
                     {ongVinculada.nome}
@@ -511,6 +516,9 @@ export function SimuladorIR() {
                   setOngVinculada(null);
                   setCampanhaVinculada(null);
                   setEcaRatio(50);
+                  if (campanhaIdParam || ongIdParam) {
+                    navigate('/simulador', { replace: true });
+                  }
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-graphite/10 text-xs font-bold text-graphite-light hover:text-red-600 transition-colors self-start sm:self-center"
               >

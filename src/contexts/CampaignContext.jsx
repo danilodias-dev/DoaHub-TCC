@@ -88,17 +88,24 @@ export function CampaignProvider({ children }) {
   }, []);
 
   /**
-   * Seleciona campanha ativa por ID
+   * Seleciona campanha ativa por ID ou objeto já carregado
    */
-  const selecionarCampanha = useCallback(async (id) => {
+  const selecionarCampanha = useCallback(async (idOrCampaign) => {
+    if (idOrCampaign && typeof idOrCampaign === 'object') {
+      setCampanhaAtiva(idOrCampaign);
+      return idOrCampaign;
+    }
     setLoading(true);
     try {
-      const c = await campaignService.buscarCampanhaPorId(id);
+      const c = await campaignService.buscarCampanhaPorId(idOrCampaign);
       const formatted = {
         ...c,
         raised: Number(c.valor_arrecadado || 0),
+        raisedAmount: Number(c.valor_arrecadado || 0),
         goal: Number(c.meta || 0),
+        goalAmount: Number(c.meta || 0),
         donors: Number(c.total_doadores || 0),
+        donorsCount: Number(c.total_doadores || 0),
         category: c.categoria,
         title: c.titulo,
         description: c.descricao,
@@ -106,6 +113,7 @@ export function CampaignProvider({ children }) {
         launchDate: c.data_lancamento,
         deadline: c.data_encerramento,
         image: c.imagem_url,
+        imageUrl: c.imagem_url,
         ongName: c.ongs?.nome || 'Organização Parceira',
       };
       setCampanhaAtiva(formatted);
