@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, FileText, AlertCircle, FileCheck2, TrendingUp, CheckCircle2, X } from 'lucide-react';
+import { Download, FileText, AlertCircle, FileCheck2, TrendingUp, CheckCircle2, X, CalendarClock } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDonor } from '../../contexts/DonorContext';
 import { motionTokens } from '../../utils/motion';
@@ -101,6 +102,9 @@ export function DoadorHome() {
           <p className="text-graphite-light text-lg">
             Acompanhe sua destinação fiscal e o impacto das suas doações, {primeiroNome}.
           </p>
+          <Link to="/doador/planejamento" className="mt-2 inline-flex self-start items-center gap-2 rounded-xl bg-emerald/10 px-4 py-2 text-sm font-bold text-emerald hover:bg-emerald hover:text-white transition-colors">
+            <CalendarClock className="w-4 h-4" /> Planejar lembretes de destinação
+          </Link>
         </div>
 
         {/* Metrics Overview Cards */}

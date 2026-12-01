@@ -1,0 +1,2 @@
+import { Link } from 'react-router-dom';
+export function NotFound() { return <main className="min-h-screen bg-ice pt-32 px-6 text-center"><h1 className="font-display text-6xl font-black text-emerald">404</h1><h2 className="mt-4 text-2xl font-bold text-graphite-dark">Página não encontrada</h2><p className="mt-2 text-graphite-light">O endereço informado não existe ou foi movido.</p><Link to="/" className="inline-block mt-6 bg-emerald text-white px-5 py-3 rounded-xl font-bold">Voltar ao início</Link></main>; }

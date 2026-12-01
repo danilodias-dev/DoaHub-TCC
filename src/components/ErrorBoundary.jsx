@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, RefreshCw, Home, LogOut } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 
 /**
  * ErrorBoundary Global para evitar telas brancas na aplicação
@@ -50,12 +50,6 @@ export class ErrorBoundary extends React.Component {
             <p className="text-sm text-slate-600 leading-relaxed mb-6">
               Ocorreu uma falha temporária ao carregar a interface. Não se preocupe, seus dados e ações anteriores continuam seguros.
             </p>
-
-            {this.state.error && (
-              <div className="w-full bg-slate-50 border border-slate-100 rounded-xl p-3 text-left mb-6 overflow-x-auto text-[11px] font-mono text-slate-500 max-h-24">
-                {this.state.error.toString()}
-              </div>
-            )}
 
             <div className="flex flex-col sm:flex-row gap-3 w-full">
               <button

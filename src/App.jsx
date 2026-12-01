@@ -1,46 +1,48 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { AuthProvider } from './contexts/AuthContext';
 import { DonorProvider } from './contexts/DonorContext';
 import { CampaignProvider } from './contexts/CampaignContext';
-import { NavHeader, Footer, MainLayout } from './layouts';
+import { NavHeader, Footer } from './layouts';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
-// Public Pages
-import { Landing } from './pages/public/Landing';
-import { QuemSomos } from './pages/public/QuemSomos';
-import { Transparencia } from './pages/public/Transparencia';
-import { Ajuda } from './pages/public/Ajuda';
-import { SimuladorIR } from './pages/public/SimuladorIR';
+const lazyPage = (loader, exportName) => lazy(() => loader().then((module) => ({ default: module[exportName] })));
+const Landing = lazyPage(() => import('./pages/public/Landing'), 'Landing');
+const QuemSomos = lazyPage(() => import('./pages/public/QuemSomos'), 'QuemSomos');
+const Transparencia = lazyPage(() => import('./pages/public/Transparencia'), 'Transparencia');
+const Ajuda = lazyPage(() => import('./pages/public/Ajuda'), 'Ajuda');
+const SimuladorIR = lazyPage(() => import('./pages/public/SimuladorIR'), 'SimuladorIR');
+const VerificarComprovante = lazyPage(() => import('./pages/public/VerificarComprovante'), 'VerificarComprovante');
+const Login = lazyPage(() => import('./pages/auth/Login'), 'Login');
+const Cadastro = lazyPage(() => import('./pages/auth/Cadastro'), 'Cadastro');
+const DoadorHome = lazyPage(() => import('./pages/doador/DoadorHome'), 'DoadorHome');
+const Campanha = lazyPage(() => import('./pages/doador/Campanha'), 'Campanha');
+const ExplorarCampanhas = lazyPage(() => import('./pages/doador/ExplorarCampanhas'), 'ExplorarCampanhas');
+const Checkout = lazyPage(() => import('./pages/doador/Checkout'), 'Checkout');
+const Obrigado = lazyPage(() => import('./pages/doador/Obrigado'), 'Obrigado');
+const Historico = lazyPage(() => import('./pages/doador/Historico'), 'Historico');
+const MinhasDoacoes = lazyPage(() => import('./pages/doador/MinhasDoacoes'), 'MinhasDoacoes');
+const PlanejamentoRecorrencia = lazyPage(() => import('./pages/doador/PlanejamentoRecorrencia'), 'PlanejamentoRecorrencia');
+const OnboardingStep1 = lazyPage(() => import('./pages/ong/OnboardingStep1'), 'OnboardingStep1');
+const OnboardingStep2 = lazyPage(() => import('./pages/ong/OnboardingStep2'), 'OnboardingStep2');
+const DashboardONG = lazyPage(() => import('./pages/ong/DashboardONG'), 'DashboardONG');
+const PerfilInstituicao = lazyPage(() => import('./pages/ong/PerfilInstituicao'), 'PerfilInstituicao');
+const OnboardingSuccess = lazyPage(() => import('./pages/ong/OnboardingSuccess'), 'OnboardingSuccess');
+const AdminDashboard = lazyPage(() => import('./pages/admin/AdminDashboard'), 'AdminDashboard');
+const AdminHomologacao = lazyPage(() => import('./pages/admin/AdminHomologacao'), 'AdminHomologacao');
+const AdminRelatorios = lazyPage(() => import('./pages/admin/AdminRelatorios'), 'AdminRelatorios');
+const Configuracoes = lazyPage(() => import('./pages/shared/Configuracoes'), 'Configuracoes');
+const NotFound = lazyPage(() => import('./pages/shared/NotFound'), 'NotFound');
 
-// Auth Pages
-import { Login } from './pages/auth/Login';
-import { Cadastro } from './pages/auth/Cadastro';
+function PageLoading() {
+  return <div className="min-h-[60vh] flex items-center justify-center text-emerald font-semibold">Carregando…</div>;
+}
 
-// Doador Pages
-import { DoadorHome } from './pages/doador/DoadorHome';
-import { Campanha } from './pages/doador/Campanha';
-import { ExplorarCampanhas } from './pages/doador/ExplorarCampanhas';
-import { Checkout } from './pages/doador/Checkout';
-import { Obrigado } from './pages/doador/Obrigado';
-import { Historico } from './pages/doador/Historico';
-import { MinhasDoacoes } from './pages/doador/MinhasDoacoes';
-
-// ONG Pages
-import { OnboardingStep1 } from './pages/ong/OnboardingStep1';
-import { OnboardingStep2 } from './pages/ong/OnboardingStep2';
-import { DashboardONG } from './pages/ong/DashboardONG';
-import { PerfilInstituicao } from './pages/ong/PerfilInstituicao';
-import { OnboardingSuccess } from './pages/ong/OnboardingSuccess';
-
-// Admin Pages
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { AdminHomologacao } from './pages/admin/AdminHomologacao';
-import { AdminRelatorios } from './pages/admin/AdminRelatorios';
-
-// Shared
-import { Configuracoes } from './pages/shared/Configuracoes';
+function SafePage({ children }) {
+  return <ErrorBoundary><Suspense fallback={<PageLoading />}>{children}</Suspense></ErrorBoundary>;
+}
 
 /**
  * Utility to scroll to TOP on every route change
@@ -59,43 +61,46 @@ function AppRoutes() {
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         {/* Public */}
-        <Route path="/" element={<Landing />} />
-        <Route path="/quem-somos" element={<QuemSomos />} />
-        <Route path="/transparencia" element={<Transparencia />} />
-        <Route path="/ajuda" element={<Ajuda />} />
-        <Route path="/simulador-ir" element={<SimuladorIR />} />
-        <Route path="/simulador" element={<SimuladorIR />} />
+        <Route path="/" element={<SafePage><Landing /></SafePage>} />
+        <Route path="/quem-somos" element={<SafePage><QuemSomos /></SafePage>} />
+        <Route path="/transparencia" element={<SafePage><Transparencia /></SafePage>} />
+        <Route path="/ajuda" element={<SafePage><Ajuda /></SafePage>} />
+        <Route path="/simulador-ir" element={<SafePage><SimuladorIR /></SafePage>} />
+        <Route path="/simulador" element={<SafePage><SimuladorIR /></SafePage>} />
+        <Route path="/verificar-comprovante" element={<SafePage><VerificarComprovante /></SafePage>} />
 
         {/* Auth */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/cadastro" element={<Cadastro />} />
-        <Route path="/cadastrar-ong" element={<OnboardingStep1 />} />
+        <Route path="/login" element={<SafePage><Login /></SafePage>} />
+        <Route path="/cadastro" element={<SafePage><Cadastro /></SafePage>} />
+        <Route path="/cadastrar-ong" element={<SafePage><OnboardingStep1 /></SafePage>} />
 
         {/* Doador e Exploração */}
-        <Route path="/doador" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><DoadorHome /></ProtectedRoute>} />
-        <Route path="/explorar" element={<ExplorarCampanhas />} />
-        <Route path="/campanhas" element={<ExplorarCampanhas />} />
-        <Route path="/campanha/:id" element={<Campanha />} />
-        <Route path="/checkout/:id" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><Checkout /></ProtectedRoute>} />
-        <Route path="/obrigado" element={<Obrigado />} />
-        <Route path="/doador/historico" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><Historico /></ProtectedRoute>} />
-        <Route path="/doador/doacoes" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><MinhasDoacoes /></ProtectedRoute>} />
+        <Route path="/doador" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><SafePage><DoadorHome /></SafePage></ProtectedRoute>} />
+        <Route path="/explorar" element={<SafePage><ExplorarCampanhas /></SafePage>} />
+        <Route path="/campanhas" element={<SafePage><ExplorarCampanhas /></SafePage>} />
+        <Route path="/campanha/:id" element={<SafePage><Campanha /></SafePage>} />
+        <Route path="/checkout/:id" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><SafePage><Checkout /></SafePage></ProtectedRoute>} />
+        <Route path="/obrigado" element={<SafePage><Obrigado /></SafePage>} />
+        <Route path="/doador/historico" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><SafePage><Historico /></SafePage></ProtectedRoute>} />
+        <Route path="/doador/doacoes" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><SafePage><MinhasDoacoes /></SafePage></ProtectedRoute>} />
+        <Route path="/doador/planejamento" element={<ProtectedRoute allowedRoles={['doador', 'admin']}><SafePage><PlanejamentoRecorrencia /></SafePage></ProtectedRoute>} />
 
         {/* ONG e Instituição */}
-        <Route path="/instituicao/:id" element={<PerfilInstituicao />} />
-        <Route path="/ong/onboarding/1" element={<OnboardingStep1 />} />
-        <Route path="/ong/onboarding/2" element={<OnboardingStep2 />} />
-        <Route path="/ong/onboarding/sucesso" element={<OnboardingSuccess />} />
-        <Route path="/ong/dashboard" element={<ProtectedRoute allowedRoles={['ong', 'admin']}><DashboardONG /></ProtectedRoute>} />
+        <Route path="/instituicao/:id" element={<SafePage><PerfilInstituicao /></SafePage>} />
+        <Route path="/ong/onboarding/1" element={<SafePage><OnboardingStep1 /></SafePage>} />
+        <Route path="/ong/onboarding/2" element={<SafePage><OnboardingStep2 /></SafePage>} />
+        <Route path="/ong/onboarding/sucesso" element={<SafePage><OnboardingSuccess /></SafePage>} />
+        <Route path="/ong/dashboard" element={<ProtectedRoute allowedRoles={['ong', 'admin']}><SafePage><DashboardONG /></SafePage></ProtectedRoute>} />
         
         {/* Admin RBAC Routes */}
-        <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
-        <Route path="/admin/homologacao" element={<ProtectedRoute allowedRoles={['admin']}><AdminHomologacao /></ProtectedRoute>} />
-        <Route path="/admin/relatorios" element={<ProtectedRoute allowedRoles={['admin']}><AdminRelatorios /></ProtectedRoute>} />
-        <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['admin']}><SafePage><AdminDashboard /></SafePage></ProtectedRoute>} />
+        <Route path="/admin/homologacao" element={<ProtectedRoute allowedRoles={['admin']}><SafePage><AdminHomologacao /></SafePage></ProtectedRoute>} />
+        <Route path="/admin/relatorios" element={<ProtectedRoute allowedRoles={['admin']}><SafePage><AdminRelatorios /></SafePage></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><SafePage><AdminDashboard /></SafePage></ProtectedRoute>} />
 
         {/* Shared */}
-        <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
+        <Route path="/configuracoes" element={<ProtectedRoute><SafePage><Configuracoes /></SafePage></ProtectedRoute>} />
+        <Route path="*" element={<SafePage><NotFound /></SafePage>} />
       </Routes>
     </AnimatePresence>
   );
