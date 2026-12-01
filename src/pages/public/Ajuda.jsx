@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, ChevronDown, Heart, ShieldCheck, Users, MessageCircle, HelpCircle } from 'lucide-react';
+import { Search, ChevronDown, Heart, ShieldCheck, CreditCard, Users, MessageCircle, HelpCircle } from 'lucide-react';
 import { useState } from 'react';
 import { PremiumButton } from '../../components/ui/PremiumButton';
 import { motionTokens } from '../../utils/motion';

@@ -16,11 +16,34 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('ErrorBoundary capturou um erro não tratado:', error, errorInfo);
+    console.error('[DoaHub ErrorBoundary]', error, errorInfo);
     this.setState({ errorInfo });
+    this.reloadAfterChunkLoadError(error);
   }
 
+  reloadAfterChunkLoadError = (error) => {
+    const message = String(error?.message || error || '');
+    const isChunkLoadError = error?.name === 'ChunkLoadError'
+      || /ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed/i.test(message);
+
+    if (!isChunkLoadError || typeof window === 'undefined') return;
+
+    const reloadKey = 'doahub:chunk-reload-attempted';
+    try {
+      if (window.sessionStorage.getItem(reloadKey)) return;
+      window.sessionStorage.setItem(reloadKey, 'true');
+      window.location.reload();
+    } catch (storageError) {
+      console.warn('[DoaHub ErrorBoundary] Não foi possível recuperar o chunk automaticamente.', storageError);
+    }
+  };
+
   handleReload = () => {
+    try {
+      window.sessionStorage.removeItem('doahub:chunk-reload-attempted');
+    } catch (storageError) {
+      console.warn('[DoaHub ErrorBoundary] Não foi possível limpar o estado de recarga.', storageError);
+    }
     window.location.reload();
   };
 
