@@ -49,7 +49,6 @@ export function Cadastro() {
         nome: name.trim(),
         email: email.trim(),
         password,
-        tipo: 'doador',
       });
       navigate('/doador');
     } catch (err) {

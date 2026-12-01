@@ -10,14 +10,14 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Helper para construir perfil fallback seguro caso public.usuarios demore a sincronizar
+  // Perfil sem papel: falhas de sincronização nunca concedem autorização.
   const buildFallbackProfile = (authUser, customData = {}) => {
     if (!authUser) return null;
     return {
       id: authUser.id,
       email: authUser.email,
-      nome: customData.nome || authUser.user_metadata?.nome || (authUser.email ? authUser.email.split('@')[0] : 'Usuário'),
-      tipo: customData.tipo || authUser.user_metadata?.tipo || 'doador',
+      nome: customData.nome || (authUser.email ? authUser.email.split('@')[0] : 'Usuário'),
+      tipo: null,
       criado_em: authUser.created_at || new Date().toISOString(),
     };
   };
@@ -104,10 +104,10 @@ export function AuthProvider({ children }) {
   /**
    * Cadastro de novo usuário
    */
-  const signUp = useCallback(async ({ email, password, nome, tipo = 'doador' }) => {
+  const signUp = useCallback(async ({ email, password, nome }) => {
     setIsLoading(true);
     try {
-      const data = await authService.signUp({ email, password, nome, tipo });
+      const data = await authService.signUp({ email, password, nome });
       if (data?.user) {
         setUser(data.user);
         let userProfile = null;
@@ -116,7 +116,7 @@ export function AuthProvider({ children }) {
         } catch {
           userProfile = null;
         }
-        const finalProfile = userProfile || buildFallbackProfile(data.user, { nome, tipo });
+        const finalProfile = userProfile || buildFallbackProfile(data.user, { nome });
         setProfile(finalProfile);
       }
       return data;
@@ -162,7 +162,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   // Tipo do usuário atual ('doador' | 'ong' | 'admin' ou nulo)
-  const userType = profile?.tipo || user?.user_metadata?.tipo || null;
+  const userType = profile?.tipo || null;
   const isAuthenticated = Boolean(user);
 
   return (

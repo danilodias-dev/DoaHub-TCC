@@ -141,15 +141,8 @@ export function OnboardingStep2() {
           email: step1.email.trim(),
           password: step1.password,
           nome: step1.nome?.trim() || 'Instituição',
-          tipo: 'ong',
         });
         userId = signUpData?.user?.id;
-      } else {
-        await supabase
-          .from('usuarios')
-          .update({ tipo: 'ong', atualizado_em: new Date().toISOString() })
-          .eq('id', userId);
-        await reloadProfile();
       }
 
       if (!userId) throw new Error('Não foi possível obter o ID do usuário autenticado.');
@@ -194,6 +187,8 @@ export function OnboardingStep2() {
       } else {
         await ongService.cadastrarOng(payload);
       }
+
+      await reloadProfile();
 
       navigate('/ong/onboarding/sucesso');
     } catch (err) {

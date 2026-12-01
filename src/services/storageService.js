@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 
 const BUCKET_NAME = 'comprovantes';
+const ONG_DOCUMENTS_BUCKET = 'documentos-ongs';
 
 /**
  * Serviço para manipulação de Storage privado no Supabase (Bucket 'comprovantes')
@@ -65,7 +66,7 @@ export const storageService = {
   },
 
   /**
-   * Upload de documento jurídico de ONG (tenta bucket 'documentos-ongs' e fallback 'comprovantes')
+   * Upload de documento jurídico de ONG em bucket privado próprio.
    */
   async uploadDocumentoOng({ usuarioId, docType, file }) {
     if (!usuarioId || !docType || !file) return null;
@@ -77,7 +78,7 @@ export const storageService = {
 
     try {
       const { data, error } = await supabase.storage
-        .from(BUCKET_NAME)
+        .from(ONG_DOCUMENTS_BUCKET)
         .upload(filePath, file, {
           cacheControl: '3600',
           upsert: true,
@@ -91,13 +92,8 @@ export const storageService = {
         path: data.path,
       };
     } catch (err) {
-      console.warn(`Upload no Storage para ${docType} indisponível, salvando metadados:`, err?.message);
-      return {
-        docType,
-        fileName: file.name,
-        fileSize: file.size,
-        path: null,
-      };
+      console.error(`Falha no upload do documento ${docType}:`, err?.message);
+      throw err;
     }
   },
 };

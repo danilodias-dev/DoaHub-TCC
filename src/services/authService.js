@@ -18,9 +18,9 @@ export const authService = {
 
   /**
    * Realiza cadastro de novo usuário
-   * Envia nome e tipo nos metadados para que a Trigger on_auth_user_created popule public.usuarios
+   * Envia somente o nome. O banco sempre cria o perfil como doador.
    */
-  async signUp({ email, password, nome, tipo = 'doador' }) {
+  async signUp({ email, password, nome }) {
     const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -29,7 +29,6 @@ export const authService = {
         emailRedirectTo: redirectUrl,
         data: {
           nome,
-          tipo,
         },
       },
     });
