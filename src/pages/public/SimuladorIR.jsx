@@ -26,6 +26,7 @@ import { fundoService } from '../../services/fundoService';
 import { campaignService } from '../../services/campaignService';
 import { ongService } from '../../services/ongService';
 import { FALLBACK_FUNDOS_PUBLICOS } from '../../data/fiscalFunds';
+import { calculateFundAllocation } from '../../utils/fiscalRules';
 
 // ─── Animation Tokens ────────────────────────────────────────────────────────
 const fadeUp = {
@@ -405,32 +406,15 @@ export function SimuladorIR() {
     // Limite máximo global de destinação por tipo de contribuinte:
     // PF: 6% do IR devido (Lei 8.069/90 + Lei 12.213/10)
     // PJ Lucro Real: 2% do IRPJ devido
-    const limitPct   = isPF ? 0.06 : 0.02;
-    const totalLimit = owedTax * limitPct;
-
-    // Distribuição customizada livre (RN01)
-    const ecaPctDecimal   = ecaRatio / 100;
-    const idosoPctDecimal = (100 - ecaRatio) / 100;
-
-    const ecaLimit   = totalLimit * ecaPctDecimal;
-    const idosoLimit = totalLimit * idosoPctDecimal;
-
-    // Alíquotas efetivas incidentes sobre o imposto devido
-    const effectiveEcaPct   = limitPct * ecaPctDecimal;
-    const effectiveIdosoPct = limitPct * idosoPctDecimal;
+    const allocation = calculateFundAllocation({ owedTax, isPF, timingMode, ecaRatio });
 
     setCalc({
       owedTax,
-      totalLimit,
-      ecaLimit,
-      idosoLimit,
-      limitPct,
-      ecaRatio,
-      effectiveEcaPct,
-      effectiveIdosoPct,
+      limitPct: isPF ? 0.06 : 0.02,
+      ...allocation,
       isEstimate: inputMode === 'estimate'
     });
-  }, [lgpdConsent, isEligible, inputMode, income, taxDue, isPF, ecaRatio]);
+  }, [lgpdConsent, isEligible, inputMode, income, taxDue, isPF, timingMode, ecaRatio]);
 
   // ── Input handlers (máscara BRL sem prefixo R$) ─────────────────────────────
   const handleIncomeChange = (e) => {
@@ -863,10 +847,10 @@ export function SimuladorIR() {
                         </span>
                         {/* Valor principal em tipografia massiva */}
                         <span className="font-display font-black text-5xl md:text-7xl text-white tracking-tight leading-none mt-1">
-                          {formatBRL(calc.totalLimit)}
+                          {formatBRL(calc.usableTotal)}
                         </span>
                         <span className="text-sm text-white/70 font-medium mt-1">
-                          Você pode destinar esse valor a ONGs verificadas — sem custo adicional.
+                          Valor efetivamente aproveitável com a proporção selecionada.
                         </span>
                       </div>
 
@@ -953,6 +937,12 @@ export function SimuladorIR() {
                               {(calc.effectiveIdosoPct * 100).toFixed(1)}% do IR ({formatBRL(calc.idosoLimit)})
                             </span>
                           </div>
+
+                          {calc.unusedLimit > 0 && (
+                            <div className="rounded-xl border border-amber-200/40 bg-amber-300/10 px-3 py-2 text-xs text-amber-100 leading-relaxed">
+                              Esta proporção deixa <strong>{formatBRL(calc.unusedLimit)}</strong> do limite global sem uso por causa do teto individual de cada fundo. Para aproveitar o máximo, use <strong>50% para ECA e 50% para Idoso</strong>.
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1009,7 +999,7 @@ export function SimuladorIR() {
                         <p className="text-sm text-white/80 leading-relaxed">
                           <strong className="text-white">Pronto para destinar?</strong>{' '}
                           Explore ONGs verificadas no DoaHub e direcione seu limite de{' '}
-                          <strong className="text-yellow-300">{formatBRL(calc.totalLimit)}</strong>.
+                          <strong className="text-yellow-300">{formatBRL(calc.usableTotal)}</strong>.
                         </p>
                       </div>
                       <button

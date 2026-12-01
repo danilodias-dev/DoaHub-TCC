@@ -141,7 +141,7 @@ Região / Fundo: ${fundoSelecionado.regiao_label}${ongVinculada ? `\nONG Benefic
 - Dados Bancários: ${idosoFund.bancoInfo}
 - Base Legal: Lei Federal nº 12.213/2010
 
-VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.totalLimit)}
+VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.usableTotal ?? calc.totalLimit)}
 * Comprovação: ${isPF ? 'Recolhimento via DARF abatido no ajuste do IRPF' : 'Recibo de Doação Incentivada emitido pelo Conselho para escrituração no LALUR / ECF.'}`;
   };
 

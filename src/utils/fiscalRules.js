@@ -45,6 +45,45 @@ export function calculateFiscalIncentivePF({ impostoDevido = 0, isCompleta = tru
 }
 
 /**
+ * Distribui a margem fiscal sem ultrapassar o teto legal de cada fundo.
+ * Na DAA de PF e no IRPJ Lucro Real, a divisão diferente de 50/50 pode
+ * deixar uma parte da margem global sem uso por causa dos tetos individuais.
+ */
+export function calculateFundAllocation({ owedTax = 0, isPF = true, timingMode = 'daa', ecaRatio = 50 } = {}) {
+  const normalizedTax = Number(owedTax);
+  const safeTax = Number.isFinite(normalizedTax) && normalizedTax > 0 ? normalizedTax : 0;
+  const normalizedRatio = Number(ecaRatio);
+  const clampedRatio = Number.isFinite(normalizedRatio)
+    ? Math.min(100, Math.max(0, normalizedRatio))
+    : 50;
+  const limitPct = isPF ? 0.06 : 0.02;
+  const totalLimit = safeTax * limitPct;
+  const perFundCap = isPF
+    ? (timingMode === 'daa' ? safeTax * 0.03 : totalLimit)
+    : safeTax * 0.01;
+  const requestedEca = totalLimit * (clampedRatio / 100);
+  const requestedIdoso = totalLimit - requestedEca;
+  const ecaLimit = Math.min(requestedEca, perFundCap);
+  const idosoLimit = Math.min(requestedIdoso, perFundCap);
+  const usableTotal = ecaLimit + idosoLimit;
+  const unusedLimit = Math.max(0, totalLimit - usableTotal);
+  const hasIndividualCap = isPF ? timingMode === 'daa' : true;
+
+  return {
+    totalLimit,
+    perFundCap,
+    ecaRatio: clampedRatio,
+    ecaLimit,
+    idosoLimit,
+    usableTotal,
+    unusedLimit,
+    effectiveEcaPct: safeTax ? ecaLimit / safeTax : 0,
+    effectiveIdosoPct: safeTax ? idosoLimit / safeTax : 0,
+    maxUtilizationRatioRange: hasIndividualCap ? { min: 50, max: 50 } : { min: 0, max: 100 },
+  };
+}
+
+/**
  * Determina o modo de doação de uma ONG/Campanha:
  * - Destinação Fiscal (IR): possui fundo_cnpj preenchido e fundo_tipo em 'ECA' ou 'IDOSO'
  * - Redirecionamento Externo (Sem IR): sem fundo vinculado (ou fundo_tipo DIRETO/NENHUM) com website
