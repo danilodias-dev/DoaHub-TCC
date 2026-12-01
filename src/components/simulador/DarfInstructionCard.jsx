@@ -624,7 +624,7 @@ VALOR TOTAL DA DESTINAÇÃO: ${formatBRL(calc.usableTotal ?? calc.totalLimit)}
                 <strong>1. Efetue a Transferência:</strong> Realize a transferência do valor (respeitando o teto de 1% IRPJ por fundo) diretamente para a conta bancária oficial do Fundo Municipal (FUMCAD/FMID) até o final do período de apuração.
               </li>
               <li className="bg-white p-3 rounded-xl border border-graphite/5">
-                <strong>2. Obtenha o Recibo Oficial:</strong> Envie o comprovante de depósito ao Conselho de Direitos (CMDCA/CMI) solicitando a emissão do <em>Recibo de Doação Incentivada</em> nominal à sua empresa.
+                <strong>2. Obtenha o Recibo Oficial:</strong> Após a compensação bancária, solicite ao Fundo Público ou Conselho de Direitos (CMDCA/CMI) o recibo de destinação incentivada em nome da empresa. O comprovante gerado pelo DoaHub registra a simulação e não substitui esse documento fiscal.
               </li>
               <li className="bg-white p-3 rounded-xl border border-graphite/5">
                 <strong>3. Lançamento no LALUR / ECF:</strong> Entregue o recibo oficial à equipe contábil para registro de dedução do IRPJ no LALUR e transmissão na ECF (Escrituração Contábil Fiscal).

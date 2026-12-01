@@ -132,17 +132,17 @@ export const MOCK_DASHBOARD_CAMPAIGNS = [
 
 // ─── Transparência e Estatísticas Globais ────────────────────
 export const MOCK_GLOBAL_STATS = [
-  { label: 'Total Repassado', value: 'R$ 2.4M', icon: DollarSign, desc: 'Diretamente às ONGs' },
-  { label: 'ONGs Certificadas', value: '47', icon: ShieldCheck, desc: 'Curadoria aprovada' },
-  { label: 'Doadores Ativos', value: '12.800', icon: Users, desc: 'Em todo o Brasil' },
-  { label: 'Taxa Administrativa', value: '0%', icon: PieChart, desc: 'Sem custos ocultos' },
+  { label: 'Dados do projeto', value: 'Exemplo', icon: DollarSign, desc: 'Conteúdo demonstrativo' },
+  { label: 'Homologação', value: 'Admin', icon: ShieldCheck, desc: 'Verificação administrativa' },
+  { label: 'Relatórios', value: 'ONG', icon: Users, desc: 'Publicados pela instituição' },
+  { label: 'Destinações', value: 'Diretas', icon: PieChart, desc: 'Pagamento fora do DoaHub' },
 ];
 
 export const MOCK_PILLARS = [
-  { title: 'Curadoria Rigorosa', desc: 'Cada ONG passa por um processo de 48h de verificação de documentos, CNPJ e histórico antes de ser aprovada na plataforma.', icon: ShieldCheck },
-  { title: 'Repasse Direto', desc: '100% do valor doado é transferido diretamente para a conta jurídica da instituição. O DoaHub opera com taxa zero.', icon: DollarSign },
-  { title: 'Rastreabilidade Total', desc: 'Cada transação gera um comprovante PIX verificável. ONGs publicam relatórios de impacto mensais abertos ao público.', icon: Eye },
-  { title: 'Auditorias Públicas', desc: 'Relatórios trimestrais auditados por parceiros independentes. Todos os dados são abertos e acessíveis nesta página.', icon: PieChart },
+  { title: 'Homologação administrativa', desc: 'A equipe administradora analisa os dados e documentos enviados pela ONG antes de atualizar seu status na plataforma.', icon: ShieldCheck },
+  { title: 'Pagamento direto', desc: 'O DoaHub não recebe nem movimenta valores. O contribuinte realiza o recolhimento diretamente no canal oficial aplicável.', icon: DollarSign },
+  { title: 'Registro de destinações', desc: 'O painel organiza os registros disponíveis. O recibo fiscal dedutível é emitido pelo Fundo Público ou Conselho após a compensação.', icon: Eye },
+  { title: 'Relatórios de impacto', desc: 'As ONGs podem publicar relatórios com descrição, imagens e métricas para informar o público sobre suas ações.', icon: PieChart },
 ];
 
 // ─── Estatísticas de Impacto (Doador) ────────────────────────

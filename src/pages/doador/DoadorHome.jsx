@@ -155,7 +155,7 @@ export function DoadorHome() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
               <h2 className="text-2xl font-display font-bold text-graphite-dark">Histórico de Destinações</h2>
-              <p className="text-graphite-light text-sm mt-1">Acompanhe o status e faça download dos comprovantes válidos para o IR.</p>
+              <p className="text-graphite-light text-sm mt-1">Acompanhe os registros e baixe comprovantes do DoaHub. O recibo fiscal dedutível é emitido pelo Fundo Público ou Conselho.</p>
             </div>
             
             <PremiumButton onClick={handleDownloadZip} icon={<Download className="w-5 h-5" />} size="md" className="w-full md:w-auto text-sm bg-emerald text-white shadow-emerald/20">

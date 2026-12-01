@@ -52,7 +52,7 @@ export function QuemSomos() {
               transition={{ delay: 0.3 }}
               className="text-lg md:text-xl text-graphite-light leading-relaxed max-w-xl"
             >
-              O DoaHub nasceu de uma inquietude: como garantir que cada centavo doado realmente mude uma vida? Unimos tecnologia de ponta e curadoria humana para criar a rede de solidariedade mais transparente do país.
+              O DoaHub é um projeto acadêmico que conecta doadores, organizações da sociedade civil e informações de Fundos Públicos. A plataforma facilita a descoberta de causas, a simulação fiscal e o acesso a informações de impacto, enquanto o recolhimento acontece diretamente nos canais oficiais.
             </motion.p>
           </div>
           <motion.div 

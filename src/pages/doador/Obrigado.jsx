@@ -39,21 +39,21 @@ export function Obrigado() {
           <CheckCircle2 className="w-12 h-12" />
         </motion.div>
 
-        <h1 className="text-4xl font-display font-extrabold text-graphite-dark mb-4 tracking-tight">Doação Recebida!</h1>
+        <h1 className="text-4xl font-display font-extrabold text-graphite-dark mb-4 tracking-tight">Orientação concluída</h1>
         
         <p className="text-lg text-graphite-light mb-8">
-          Muito obrigado pela sua generosidade. Você acabou de impactar a causa <strong className="text-graphite-dark">Alimentação para 500 Famílias no Sertão</strong>.
+          O DoaHub não recebeu nem confirmou pagamento. Para concluir sua destinação, siga as instruções do Fundo Público ou da instituição no canal oficial.
         </p>
 
         <div className="w-full bg-ice rounded-2xl p-6 mb-8 flex flex-col gap-2">
            <div className="flex justify-between items-center text-sm font-medium mb-2">
-             <span className="text-graphite-light">Comprovante enviado para</span>
-             <span className="text-graphite-dark">seu@email.com</span>
+             <span className="text-graphite-light">Status do pagamento</span>
+             <span className="text-graphite-dark">Realizado fora do DoaHub</span>
            </div>
            <hr className="border-graphite/10" />
            <div className="flex justify-between items-center text-sm font-medium mt-2">
-             <span className="text-graphite-light">ID da Transação</span>
-             <span className="text-graphite-dark flex items-center gap-1 font-mono uppercase text-xs">#PIX-9A8B7C6</span>
+             <span className="text-graphite-light">Próximo passo</span>
+             <span className="text-graphite-dark">Consulte o comprovante oficial do Fundo</span>
            </div>
         </div>
 

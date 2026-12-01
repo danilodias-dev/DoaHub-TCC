@@ -102,7 +102,7 @@ export function Cadastro() {
               className="flex flex-col gap-4"
             >
               <h2 className="text-6xl font-display font-extrabold leading-[0.9] tracking-tighter">Onde a sua ajuda encontra o seu <span className="text-graphite-dark">propósito</span>.</h2>
-              <p className="text-white/80 text-xl font-medium max-w-md">Junte-se a mais de 10.000 doadores que escolheram a transparência como base da sua filantropia.</p>
+              <p className="text-white/80 text-xl font-medium max-w-md">Crie sua conta para organizar suas destinações e acompanhar informações de impacto das instituições.</p>
             </motion.div>
 
             <div className="flex flex-col gap-4">

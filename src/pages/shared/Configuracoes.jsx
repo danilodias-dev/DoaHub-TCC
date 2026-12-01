@@ -7,11 +7,11 @@ import { useAuth } from '../../contexts/AuthContext';
 
 // Dados de demonstração para visitantes não autenticados
 const DEMO_USER = {
-  nome: 'Ricardo Oliveira',
-  email: 'ricardo@email.com',
-  telefone: '(11) 98765-4321',
-  cidade_estado: 'São Paulo, SP',
-  membroDesde: 'Março de 2026',
+  nome: '',
+  email: '',
+  telefone: '',
+  cidade_estado: '',
+  membroDesde: 'Visitante',
 };
 
 function formatarMembroDesde(isoDate) {
@@ -29,7 +29,7 @@ export function Configuracoes() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
 
-  // Dados reais ou de demonstração
+  // Dados reais da sessão; visitantes veem campos vazios.
   const isDemo = !isAuthenticated;
   const nomeReal = profile?.nome || user?.user_metadata?.nome || '';
   const emailReal = user?.email || '';
@@ -40,10 +40,10 @@ export function Configuracoes() {
     : formatarMembroDesde(user?.created_at);
 
   // Estado do formulário de perfil
-  const [nome, setNome] = useState(isDemo ? DEMO_USER.nome : nomeReal);
-  const [email] = useState(isDemo ? DEMO_USER.email : emailReal);
-  const [telefone, setTelefone] = useState(isDemo ? DEMO_USER.telefone : telefoneReal);
-  const [cidadeEstado, setCidadeEstado] = useState(isDemo ? DEMO_USER.cidade_estado : cidadeReal);
+  const [nome, setNome] = useState(isDemo ? '' : nomeReal);
+  const [email] = useState(isDemo ? '' : emailReal);
+  const [telefone, setTelefone] = useState(isDemo ? '' : telefoneReal);
+  const [cidadeEstado, setCidadeEstado] = useState(isDemo ? '' : cidadeReal);
 
   const pageVariants = {
     initial: { opacity: 0, y: 10 },

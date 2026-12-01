@@ -20,8 +20,8 @@ export function Landing() {
   ];
 
   const steps = [
-    { title: "Escolha uma Causa", desc: "Navegue por centenas de campanhas auditadas em áreas como educação, saúde e meio ambiente." },
-    { title: "Doe com Segurança", desc: "Use métodos de pagamento modernos e seguros. Cada centavo é rastreado via blockchain/ledger." },
+    { title: "Escolha uma Causa", desc: "Explore campanhas e instituições verificadas, consulte sua localização e conheça os relatórios de impacto disponíveis." },
+    { title: "Planeje sua destinação", desc: "Consulte os limites fiscais e os dados do Fundo Público. O recolhimento acontece diretamente no canal oficial, fora do DoaHub." },
     { title: "Acompanhe o Impacto", desc: "Receba relatórios em tempo real de como sua doação está mudando vidas." },
   ];
 
@@ -216,7 +216,7 @@ export function Landing() {
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="text-center mb-20 flex flex-col gap-4">
              <span className="text-emerald font-black uppercase tracking-widest text-xs">Vozes do Impacto</span>
-             <h2 className="text-4xl md:text-5xl font-display font-black text-white tracking-tight">O que dizem nossos <span className="text-glow">doadores</span></h2>
+              <h2 className="text-4xl md:text-5xl font-display font-black text-white tracking-tight">Como o DoaHub apoia <span className="text-glow">o doador</span></h2>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">

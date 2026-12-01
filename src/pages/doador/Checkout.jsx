@@ -58,8 +58,8 @@ export function Checkout() {
         <div className="flex flex-col gap-8">
            
            <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="flex flex-col gap-3">
-              <h1 className="font-display font-bold text-3xl text-graphite-dark leading-tight">Escolha como impactar <span className="text-emerald">vidas hoje.</span></h1>
-              <p className="text-lg text-graphite-light font-medium">Sua doação será direcionada para <strong className="text-graphite">Alimentação para 500 Famílias no Sertão</strong>.</p>
+              <h1 className="font-display font-bold text-3xl text-graphite-dark leading-tight">Consulte os dados para sua <span className="text-emerald">destinação.</span></h1>
+              <p className="text-lg text-graphite-light font-medium">O DoaHub orienta o preenchimento. O recolhimento é feito diretamente por você no canal oficial do Fundo Público ou da instituição.</p>
            </motion.div>
 
            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white rounded-3xl p-6 border border-emerald/10 shadow-lg shadow-emerald/5 flex flex-col gap-4 relative overflow-hidden">
@@ -71,15 +71,15 @@ export function Checkout() {
              <ul className="flex flex-col gap-3 text-sm font-medium text-graphite-light">
                <li className="flex gap-3">
                  <div className="w-5 h-5 rounded-full bg-ice flex items-center justify-center text-graphite-dark flex-shrink-0 mt-0.5">1</div>
-                 <span>O dinheiro vai <strong>diretamente para a conta jurídica</strong> do Instituto Esperança.</span>
+                 <span>O DoaHub não recebe nem movimenta o valor. O pagamento ocorre fora da plataforma.</span>
                </li>
                <li className="flex gap-3">
                  <div className="w-5 h-5 rounded-full bg-ice flex items-center justify-center text-graphite-dark flex-shrink-0 mt-0.5">2</div>
-                 <span>0% de taxa administrativa por parte do DoaHub. Tudo é repassado.</span>
+                 <span>O DoaHub não cobra taxa sobre destinações e não intermedeia o repasse.</span>
                </li>
                <li className="flex gap-3">
                  <div className="w-5 h-5 rounded-full bg-ice flex items-center justify-center text-graphite-dark flex-shrink-0 mt-0.5">3</div>
-                 <span>A Nota Fiscal/Comprovante de Auditoria é enviada para o seu email.</span>
+                 <span>O recibo fiscal oficial dedutível é emitido pelo Fundo Público ou Conselho após a compensação bancária.</span>
                </li>
              </ul>
            </motion.div>
@@ -92,7 +92,7 @@ export function Checkout() {
            {step === 1 && (
              <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-3xl p-8 border border-graphite/5 shadow-xl shadow-graphite/5 flex flex-col gap-6">
                 <div className="flex flex-col gap-1 items-center">
-                   <span className="text-sm font-bold text-graphite-light uppercase tracking-widest">Valor da Doação</span>
+                   <span className="text-sm font-bold text-graphite-light uppercase tracking-widest">Valor estimado da destinação</span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">

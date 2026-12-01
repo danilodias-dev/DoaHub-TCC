@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, ChevronDown, Heart, ShieldCheck, CreditCard, Users, MessageCircle, HelpCircle } from 'lucide-react';
+import { Search, ChevronDown, Heart, ShieldCheck, Users, MessageCircle, HelpCircle } from 'lucide-react';
 import { useState } from 'react';
 import { PremiumButton } from '../../components/ui/PremiumButton';
 import { motionTokens } from '../../utils/motion';
@@ -9,25 +9,27 @@ const faqData = [
     category: "Sobre as Doações",
     icon: Heart,
     questions: [
-      { q: "Como garantir que minha doação chegou à ONG?", a: "Todas as doações no DoaHub são rastreáveis. Assim que a ONG recebe o repasse, você recebe uma notificação e o status é atualizado no seu Histórico do Doador, com o recibo digital disponível para download." },
-      { q: "Quais são as formas de pagamento aceitas?", a: "Atualmente aceitamos PIX (confirmação imediata), Cartão de Crédito (parcelamento disponível para doações acima de R$ 100) e Boleto Bancário." },
-      { q: "Posso cancelar uma doação recorrente?", a: "Sim, a qualquer momento. Basta acessar 'Meu Histórico' > 'Assinaturas' e clicar em cancelar. Não há taxas de cancelamento." }
+      { q: "O DoaHub recebe ou repassa o dinheiro?", a: "Não. O DoaHub ajuda a encontrar causas, simular limites fiscais e organizar registros. O recolhimento é feito pelo próprio contribuinte no banco ou no canal oficial indicado pelo Fundo Público. Para apoio sem vínculo fiscal, o pagamento ocorre no canal oficial da instituição." },
+      { q: "Como faço o recolhimento do DARF?", a: "O simulador apresenta os dados e orientações para a destinação. A emissão oficial do DARF deve ser concluída no programa da Receita Federal ou no canal oficial aplicável. O pagamento é feito diretamente pelo contribuinte, fora do DoaHub." },
+      { q: "Qual é a diferença entre ano-calendário e DAA?", a: "No ano-calendário, a destinação é feita ao longo do ano, observados os limites aplicáveis. Na Declaração de Ajuste Anual (DAA), a destinação é informada durante o preenchimento da declaração. Confira sempre as condições vigentes com a Receita Federal ou um contador." },
+      { q: "O que é o planejamento recorrente?", a: "É uma forma de organizar lembretes mensais, trimestrais ou anuais. O DoaHub não armazena cartão nem realiza débito automático: você faz cada recolhimento diretamente no seu banco ou no canal do Fundo Público." }
     ]
   },
   {
-    category: "Segurança e Taxas",
+    category: "Segurança e privacidade",
     icon: ShieldCheck,
     questions: [
-      { q: "O DoaHub cobra taxas das ONGs?", a: "O DoaHub é uma plataforma social. Cobramos uma taxa administrativa mínima de 5% para cobrir custos de servidor e processamento de pagamentos. 95% do valor líquido vai direto para o projeto." },
-      { q: "Meus dados estão seguros?", a: "Sim. Utilizamos criptografia de nível bancário (SSL) e não armazenamos dados sensíveis de cartões de crédito em nossos servidores, utilizando gateways de pagamento certificados PCI-DSS." }
+      { q: "O DoaHub cobra taxas sobre as destinações?", a: "O DoaHub não processa nem retém valores de destinações. O recolhimento é realizado diretamente pelo contribuinte ao Fundo Público ou à instituição, conforme o canal indicado." },
+      { q: "Como meus dados do simulador são tratados?", a: "Os valores de renda e imposto devido usados na simulação são calculados no navegador e não são gravados nas tabelas do sistema. Não solicitamos dados de cartão nem fazemos cobrança." },
+      { q: "O PDF do DoaHub é o recibo fiscal oficial?", a: "Não. O comprovante do DoaHub registra a simulação e a destinação no sistema. O recibo fiscal oficial dedutível é emitido pelo Fundo Público ou Conselho de Direitos após a compensação bancária." }
     ]
   },
   {
     category: "Para ONGs",
     icon: Users,
     questions: [
-      { q: "Como cadastrar minha ONG?", a: "Clique em 'Cadastrar ONG' no menu superior. Você precisará do CNPJ ativo, estatuto social e documentos dos representantes legais para nossa auditoria de compliance." },
-      { q: "Quanto tempo leva a aprovação?", a: "Nossa equipe de auditoria leva em média 3 a 5 dias úteis para validar todos os documentos e liberar a criação da primeira campanha." }
+      { q: "Como cadastrar minha ONG?", a: "Acesse 'Cadastrar ONG' e informe os dados da instituição, o CNPJ e, quando houver, o vínculo com Fundo Público. O fluxo solicita documentos institucionais e certificado do Conselho de Direitos para análise administrativa." },
+      { q: "Como envio comprovantes?", a: "No painel de destinações, consulte o registro correspondente e use a opção de anexar documento, quando disponível. O comprovante fiscal oficial continua sendo emitido pelo Fundo Público ou Conselho após a compensação." }
     ]
   }
 ];

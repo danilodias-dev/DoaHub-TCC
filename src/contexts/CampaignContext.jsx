@@ -33,11 +33,11 @@ export function CampaignProvider({ children }) {
   });
 
   const [activityFeed, setActivityFeed] = useState([
-    { id: 101, name: 'Ana Silva', amount: 'R$ 150', time: 'Há 5 min', action: 'Doação recebida', icon: DollarSign, type: 'donation' },
+    { id: 101, name: 'Ana Silva', amount: 'R$ 150', time: 'Exemplo', action: 'Destinação registrada (demonstração)', icon: DollarSign, type: 'donation' },
     { id: 102, name: 'Eduardo M.', amount: 'R$ 50', time: 'Há 12 min', action: 'Novo doador mensal', icon: Users, type: 'donor' },
     { id: 103, name: 'Campanha Sertão', amount: null, time: 'Há 1h', action: 'Meta de 80% atingida!', icon: CheckCircle2, type: 'milestone' },
     { id: 104, name: 'Relatório Mensal', amount: null, time: 'Há 3h', action: 'Relatório gerado', icon: FileText, type: 'report' },
-    { id: 105, name: 'Maria Santos', amount: 'R$ 300', time: 'Há 5h', action: 'Doação recebida', icon: DollarSign, type: 'donation' },
+    { id: 105, name: 'Maria Santos', amount: 'R$ 300', time: 'Exemplo', action: 'Destinação registrada (demonstração)', icon: DollarSign, type: 'donation' },
     { id: 106, name: 'Pedro Oliveira', amount: 'R$ 75', time: 'Há 8h', action: 'Novo doador', icon: Users, type: 'donor' },
   ]);
 

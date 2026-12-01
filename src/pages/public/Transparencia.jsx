@@ -36,7 +36,7 @@ export function Transparencia() {
               Transparência <br /><span className="text-emerald">como princípio.</span>
             </h1>
             <p className="text-lg text-white/70 font-medium leading-relaxed max-w-xl">
-              No DoaHub, cada centavo é rastreável. Aqui você acompanha para onde seu dinheiro foi, quem recebeu, e qual o impacto gerado. Sem letras miúdas.
+              O DoaHub organiza informações sobre ONGs, campanhas, fundos públicos e relatórios de impacto. O pagamento ocorre diretamente fora da plataforma, no canal oficial do Fundo ou da instituição.
             </p>
           </motion.div>
         </div>
@@ -67,7 +67,7 @@ export function Transparencia() {
 
         {/* Pillars */}
         <div className="mt-16">
-          <h2 className="text-3xl font-display font-bold text-graphite-dark mb-8 text-center">Os 4 Pilares da Confiança</h2>
+            <h2 className="text-3xl font-display font-bold text-graphite-dark mb-8 text-center">Como promovemos transparência</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {MOCK_PILLARS.map((p, idx) => (
               <div key={idx} className="bg-white rounded-[2rem] p-8 border border-graphite/5 flex gap-5 hover:shadow-lg hover:shadow-emerald/5 transition-all duration-page group">
@@ -86,10 +86,7 @@ export function Transparencia() {
         {/* Audit Table */}
         <div className="mt-16">
           <div className="flex items-center justify-between mb-8">
-            <h2 className="text-3xl font-display font-bold text-graphite-dark">Registro Público de Repasses</h2>
-            <span className="text-sm font-bold text-emerald flex items-center gap-1 cursor-pointer hover:underline">
-              Exportar CSV <ExternalLink className="w-3.5 h-3.5" />
-            </span>
+            <h2 className="text-3xl font-display font-bold text-graphite-dark">Exemplos de registros demonstrativos</h2>
           </div>
 
           <div className="bg-white rounded-[2rem] border border-graphite/5 shadow-sm overflow-hidden">
@@ -127,8 +124,8 @@ export function Transparencia() {
             <h3 className="text-2xl font-display font-bold text-graphite-dark mb-3">Quer fazer parte desse impacto?</h3>
             <p className="text-graphite-light font-medium mb-8">Junte-se a milhares de brasileiros que escolhem doar com segurança.</p>
             <div className="flex justify-center gap-4 flex-wrap">
-              <Link to="/doador" className="px-8 py-4 bg-emerald text-white rounded-full font-bold shadow-lg shadow-emerald/30 hover:bg-emerald-light transition-colors">
-                Doar Agora
+              <Link to="/campanhas" className="px-8 py-4 bg-emerald text-white rounded-full font-bold shadow-lg shadow-emerald/30 hover:bg-emerald-light transition-colors">
+                Explorar campanhas
               </Link>
               <Link to="/ong/onboarding/1" className="px-8 py-4 border-2 border-emerald text-emerald rounded-full font-bold hover:bg-emerald/5 transition-colors">
                 Cadastrar ONG

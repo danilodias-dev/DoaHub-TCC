@@ -38,7 +38,7 @@ export function Footer() {
         {/* Brand */}
         <div className="flex flex-col gap-3">
           <Logo light />
-          <p className="text-sm leading-relaxed">Conectando doadores a propósitos reais com transparência e tecnologia.</p>
+          <p className="text-sm leading-relaxed">Ajudamos doadores a encontrar causas e a organizar destinações realizadas diretamente nos canais oficiais.</p>
         </div>
 
         {/* Sections */}
@@ -61,8 +61,8 @@ export function Footer() {
             Todos os direitos reservados. Projeto TCC.
           </p>
           <div className="flex gap-6 text-xs">
-            <span className="hover:text-emerald transition-colors cursor-pointer">Termos de Uso</span>
-            <span className="hover:text-emerald transition-colors cursor-pointer">Privacidade</span>
+            <span>Termos de Uso</span>
+            <span>Privacidade e LGPD: dados da simulação são processados no navegador e não são salvos no banco.</span>
           </div>
         </div>
 
